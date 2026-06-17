@@ -1,60 +1,33 @@
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardFooter,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function DistributorRequestCardSkeleton() {
   return (
-    <Card className="overflow-hidden border-2 py-0 border-gray-100 shadow-none">
-      <CardHeader className="bg-gray-50/50 pb-3 pt-6">
-        <div className="flex justify-between items-start">
-          <div className="space-y-2">
-            <Skeleton className="h-3 w-16" />
+    <div className="flex overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm">
+      <div className="flex w-[72px] shrink-0 flex-col items-center justify-center border-r border-orange-100 bg-orange-50 px-2 py-4">
+        <Skeleton className="mb-1 h-3 w-8" />
+        <Skeleton className="h-7 w-7" />
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex gap-2">
             <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-5 w-20 rounded-full" />
           </div>
-          <Skeleton className="h-5 w-20 rounded-full" />
+          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-3 w-1/2" />
         </div>
-      </CardHeader>
-
-      <CardContent className="pt-4 space-y-4 flex-1">
-        <div className="space-y-3">
-          <div className="space-y-2">
-            <Skeleton className="h-3 w-32" />
-            <Skeleton className="h-4 w-full" />
-          </div>
-          <div className="space-y-2">
-            <Skeleton className="h-3 w-36" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-3 w-3/4" />
-          </div>
-          <div className="space-y-2">
-            <Skeleton className="h-3 w-40" />
-            <Skeleton className="h-4 w-5/6" />
-          </div>
-          <div className="pt-2">
-            <Skeleton className="h-24 w-full rounded-lg" />
-          </div>
-        </div>
-      </CardContent>
-
-      <CardFooter className="bg-gray-50/30 pt-4 pb-6 border-t flex flex-col gap-3">
-        <Skeleton className="h-9 w-full rounded-lg" />
-        <div className="w-full space-y-3">
-          <Skeleton className="h-10 w-full rounded-xl" />
-          <Skeleton className="h-10 w-full rounded-xl" />
-        </div>
-      </CardFooter>
-    </Card>
+        <Skeleton className="h-11 w-40 rounded-xl" />
+      </div>
+    </div>
   );
 }
 
 export function DistributorDashboardSkeleton() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {Array.from({ length: 6 }).map((_, i) => (
+    <div className="space-y-4">
+      {Array.from({ length: 5 }).map((_, i) => (
         <DistributorRequestCardSkeleton key={i} />
       ))}
     </div>

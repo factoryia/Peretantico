@@ -14,10 +14,7 @@ import {
   ArrowLeft,
   MessageSquare,
   Search,
-  Plus,
   SlidersHorizontal,
-  Tag,
-  X,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -37,6 +34,7 @@ import {
   formatListTime,
   formatPhoneDisplay,
 } from "../utils/format";
+import { InboxLabelsPanel } from "../components/inbox-labels-panel";
 import { labelChipClass, PIPELINE_STAGE_META } from "../utils/labels";
 
 /* ─── helpers ─────────────────────────────────────────────── */
@@ -83,10 +81,12 @@ function matchesClientFilter(contact: ContactRow, filter: ConversationFilterId):
 function ContactItem({
   contact,
   isActive,
+  labelColorByName,
   onClick,
 }: {
   contact: ContactRow;
   isActive: boolean;
+  labelColorByName: Map<string, string | null | undefined>;
   onClick: () => void;
 }) {
   const title = contactTitle(contact);
@@ -167,7 +167,10 @@ function ContactItem({
               {labels.slice(0, 3).map((label) => (
                 <span
                   key={label}
-                  className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", labelChipClass(label))}
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[10px] font-medium",
+                    labelChipClass(label, labelColorByName.get(label))
+                  )}
                 >
                   {label}
                 </span>
@@ -196,7 +199,10 @@ function ConversationSidebar({
   activeLabelFilter,
   onLabelFilterChange,
   catalogLabels,
-  onAddLabel,
+  onCreateLabel,
+  onUpdateLabel,
+  onDeleteLabel,
+  labelColorByName,
   onSelect,
   totalCount,
 }: {
@@ -209,16 +215,18 @@ function ConversationSidebar({
   onStateFilterChange: (f: ConversationFilterId) => void;
   activeLabelFilter: string;
   onLabelFilterChange: (label: string) => void;
-  catalogLabels: Array<{ _id: string; name: string; color?: string | null }>;
-  onAddLabel: (name: string) => Promise<boolean>;
+  catalogLabels: Array<{ _id: string; name: string; color?: string | null; conversationCount?: number }>;
+  labelColorByName: Map<string, string | null | undefined>;
+  onCreateLabel: (name: string, color?: string) => Promise<boolean>;
+  onUpdateLabel: (args: {
+    id: Id<"inboxLabels">;
+    name?: string;
+    color?: string;
+  }) => Promise<void>;
+  onDeleteLabel: (id: Id<"inboxLabels">) => Promise<void>;
   onSelect: (id: string) => void;
   totalCount: number;
 }) {
-  const [newLabel, setNewLabel] = useState("");
-  const [showNewLabel, setShowNewLabel] = useState(false);
-
-  const labelChips = catalogLabels.map((l) => ({ id: l.name, label: l.name, color: l.color }));
-
   return (
     <aside className="flex h-full w-full min-w-0 flex-col overflow-hidden border-r border-[#e9edef] bg-[#f8f9fa] md:w-[400px] md:shrink-0">
       <div className="shrink-0 border-b border-[#e9edef] bg-white px-4 py-3">
@@ -262,7 +270,7 @@ function ConversationSidebar({
                 className={cn(
                   "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
                   activeStateFilter === chip.id
-                    ? "bg-[#54656f] text-white shadow-sm"
+                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "bg-[#f0f2f5] text-[#54656f] hover:bg-[#e9edef]"
                 )}
               >
@@ -272,103 +280,15 @@ function ConversationSidebar({
           </div>
         </div>
 
-        <div>
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#8696a0]">
-              <Tag className="h-3 w-3" />
-              Etiquetas
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowNewLabel((v) => !v)}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-medium transition-colors",
-                showNewLabel
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-dashed border-[#c4ccd0] text-[#8696a0] hover:bg-[#f0f2f5]"
-              )}
-            >
-              {showNewLabel ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
-              Nueva
-            </button>
-          </div>
-          <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button
-              type="button"
-              onClick={() => onLabelFilterChange("all")}
-              className={cn(
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-                activeLabelFilter === "all"
-                  ? "bg-primary text-white shadow-sm shadow-primary/20"
-                  : "bg-[#f0f2f5] text-[#54656f] hover:bg-[#e9edef]"
-              )}
-            >
-              Todas
-            </button>
-            {labelChips.map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                onClick={() => onLabelFilterChange(chip.id)}
-                className={cn(
-                  "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all border",
-                  activeLabelFilter === chip.id
-                    ? "bg-primary text-white border-primary shadow-sm shadow-primary/20"
-                    : cn("bg-white text-[#54656f] hover:bg-[#f0f2f5]", labelChipClass(chip.label, chip.color))
-                )}
-              >
-                {chip.label}
-              </button>
-            ))}
-            {labelChips.length === 0 ? (
-              <span className="self-center text-[11px] text-[#8696a0] px-1">
-                Sin etiquetas creadas
-              </span>
-            ) : null}
-          </div>
-        </div>
-        {showNewLabel ? (
-          <div className="mt-2 flex items-center gap-2 rounded-xl border border-[#e9edef] bg-[#f8f9fa] p-2">
-            <Input
-              value={newLabel}
-              onChange={(e) => setNewLabel(e.target.value)}
-              placeholder="Ej. Seguimiento, VIP, Pendiente pago"
-              className="h-8 flex-1 border-0 bg-white text-sm shadow-none focus-visible:ring-1"
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  void onAddLabel(newLabel).then((ok) => {
-                    if (ok) {
-                      setNewLabel("");
-                      setShowNewLabel(false);
-                      toast.success("Etiqueta creada");
-                    } else toast.error("Etiqueta vacía o duplicada");
-                  });
-                }
-                if (e.key === "Escape") {
-                  setNewLabel("");
-                  setShowNewLabel(false);
-                }
-              }}
-            />
-            <Button
-              type="button"
-              size="sm"
-              className="h-8 shrink-0"
-              onClick={() => {
-                void onAddLabel(newLabel).then((ok) => {
-                  if (ok) {
-                    setNewLabel("");
-                    setShowNewLabel(false);
-                    toast.success("Etiqueta creada");
-                  } else toast.error("Etiqueta vacía o duplicada");
-                });
-              }}
-            >
-              Crear
-            </Button>
-          </div>
-        ) : null}
+        <InboxLabelsPanel
+          labels={catalogLabels}
+          activeLabelFilter={activeLabelFilter}
+          totalConversations={totalCount}
+          onSelectLabel={onLabelFilterChange}
+          onCreateLabel={onCreateLabel}
+          onUpdateLabel={onUpdateLabel}
+          onDeleteLabel={onDeleteLabel}
+        />
       </div>
 
       <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 bg-white">
@@ -400,6 +320,7 @@ function ConversationSidebar({
               key={c.contactId}
               contact={c}
               isActive={c.contactId === selectedContactId}
+              labelColorByName={labelColorByName}
               onClick={() => onSelect(c.contactId)}
             />
           ))
@@ -505,7 +426,17 @@ export function InboxPage() {
 
   const { markRead } = useReadConversations();
   const addInboxLabel = useMutation(api.conversationState.addInboxLabel);
+  const updateInboxLabel = useMutation(api.conversationState.updateInboxLabel);
+  const deleteInboxLabel = useMutation(api.conversationState.deleteInboxLabel);
   const catalogLabels = useQuery(api.conversationState.listInboxLabels) ?? [];
+
+  const labelColorByName = useMemo(() => {
+    const map = new Map<string, string | null | undefined>();
+    for (const label of catalogLabels) {
+      map.set(label.name, label.color);
+    }
+    return map;
+  }, [catalogLabels]);
 
   const listArgs = useMemo(() => {
     const base: {
@@ -552,17 +483,55 @@ export function InboxPage() {
   const botMutedUntil =
     handoff?.mutedUntil && botMuted ? formatMessageTimeLong(handoff.mutedUntil) : null;
 
-  async function handleAddLabel(name: string): Promise<boolean> {
+  async function handleAddLabel(name: string, color?: string): Promise<boolean> {
     const trimmed = name.trim();
     if (!trimmed) return false;
     if (RESERVED_LABEL_NAMES.has(trimmed.toLowerCase())) return false;
     if (catalogLabels.some((l) => l.name.toLowerCase() === trimmed.toLowerCase())) return true;
     try {
-      await addInboxLabel({ name: trimmed });
+      await addInboxLabel({ name: trimmed, color });
       return true;
     } catch {
       return false;
     }
+  }
+
+  async function handleUpdateLabel(args: {
+    id: Id<"inboxLabels">;
+    name?: string;
+    color?: string;
+  }) {
+    try {
+      await updateInboxLabel(args);
+      if (args.name && activeLabelFilter === catalogLabels.find((l) => l._id === args.id)?.name) {
+        setActiveLabelFilter(args.name);
+      }
+      toast.success("Etiqueta actualizada");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo actualizar la etiqueta");
+      throw err;
+    }
+  }
+
+  async function handleDeleteLabel(id: Id<"inboxLabels">) {
+    const removed = catalogLabels.find((l) => l._id === id);
+    try {
+      await deleteInboxLabel({ id });
+      if (removed && activeLabelFilter === removed.name) {
+        setActiveLabelFilter("all");
+      }
+      toast.success("Etiqueta eliminada");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo eliminar la etiqueta");
+      throw err;
+    }
+  }
+
+  async function handleCreateLabel(name: string, color?: string): Promise<boolean> {
+    const ok = await handleAddLabel(name, color);
+    if (ok) toast.success("Etiqueta creada");
+    else toast.error("Etiqueta vacía, duplicada o reservada");
+    return ok;
   }
 
   async function handleSend(args: {
@@ -613,7 +582,10 @@ export function InboxPage() {
       activeLabelFilter={activeLabelFilter}
       onLabelFilterChange={setActiveLabelFilter}
       catalogLabels={catalogLabels}
-      onAddLabel={handleAddLabel}
+      labelColorByName={labelColorByName}
+      onCreateLabel={handleCreateLabel}
+      onUpdateLabel={handleUpdateLabel}
+      onDeleteLabel={handleDeleteLabel}
       onSelect={(id) => {
         setSelectedContactId(id);
         if (isMobile) setShowChat(true);

@@ -58,7 +58,7 @@ export function ChatHeader({
   botMuted: boolean;
   botMutedUntil: string | null;
   onToggleBot: () => void;
-  onAddLabel: (name: string) => Promise<boolean>;
+  onAddLabel: (name: string, color?: string) => Promise<boolean>;
 }) {
   const updateContactInbox = useMutation(api.conversationState.updateContactInbox);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -148,14 +148,20 @@ export function ChatHeader({
           {localLabels.length > 0 ? (
             <div className="mt-1 flex flex-wrap items-center gap-1">
               <Tag className="h-3 w-3 text-[#8696a0]" />
-              {localLabels.map((label) => (
-                <span
-                  key={label}
-                  className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", labelChipClass(label))}
-                >
-                  {label}
-                </span>
-              ))}
+              {localLabels.map((label) => {
+                const catalogColor = catalogLabels.find((item) => item.name === label)?.color;
+                return (
+                  <span
+                    key={label}
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-medium",
+                      labelChipClass(label, catalogColor)
+                    )}
+                  >
+                    {label}
+                  </span>
+                );
+              })}
             </div>
           ) : null}
         </div>

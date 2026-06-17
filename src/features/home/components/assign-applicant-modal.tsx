@@ -1,19 +1,14 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
-import { Search, Loader2, MapPin, Phone, Mail, Calendar, FileText } from "lucide-react"
+import { Search, MapPin, Phone, Mail, Calendar, FileText, Users } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import type { AssignmentModalData } from "../types/request"
 import { fetchApplicants } from "../utils/request"
+import { FormDialogShell } from "@/components/common/form-dialog-shell"
+import { DialogFooterActions } from "@/components/common/dialog-footer-actions"
 
 interface Applicant {
   id: string
@@ -216,18 +211,24 @@ export function AssignApplicantModal({
   if (!data) return null
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[800px] p-0 max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="px-6 py-4 border-b">
-          <DialogTitle className="text-lg font-semibold">
-            Asignar Cliente
-          </DialogTitle>
-          <p className="text-sm text-muted-foreground">
-            Solicitud: {data.requestNumber}
-          </p>
-        </DialogHeader>
-
-        <div className="px-6 py-4 space-y-6">
+    <FormDialogShell
+      open={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+      title="Asignar Cliente"
+      description={`Solicitud: ${data.requestNumber}`}
+      icon={Users}
+      size="lg"
+      footer={
+        <DialogFooterActions
+          onCancel={onClose}
+          submitLabel="Asignar Cliente"
+          onSubmit={handleAssign}
+          submitDisabled={!selectedApplicant || isLoading}
+          isSubmitting={isLoading}
+        />
+      }
+    >
+      <div className="space-y-6 px-6 py-5">
           {/* Buscador */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
@@ -249,10 +250,10 @@ export function AssignApplicantModal({
               {filteredApplicants.map((applicant) => (
                 <div
                   key={applicant.id}
-                  className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                  className={`cursor-pointer rounded-xl border p-4 transition-colors ${
                     selectedApplicant === applicant.id
-                      ? "border-primary bg-primary/5"
-                      : "border-gray-200 hover:border-gray-300"
+                      ? "border-blue-500 bg-blue-50/60"
+                      : "border-slate-200 hover:border-slate-300"
                   }`}
                   onClick={() => setSelectedApplicant(applicant.id)}
                 >
@@ -324,27 +325,6 @@ export function AssignApplicantModal({
             )}
           </div>
         </div>
-
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50">
-          <Button variant="outline" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleAssign}
-            disabled={!selectedApplicant || isLoading}
-            className="min-w-[120px]"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Asignando...
-              </>
-            ) : (
-              "Asignar Cliente"
-            )}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    </FormDialogShell>
   )
 }

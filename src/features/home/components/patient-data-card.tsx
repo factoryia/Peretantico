@@ -2,6 +2,7 @@ import { User, UserCircle, UserPen } from "lucide-react";
 import { DataPoint } from "./data-point";
 import type { ServiceType } from "@/types/global";
 import { FaWhatsapp } from "react-icons/fa";
+import { DetailSectionCard } from "@/components/common/detail-section-card";
 
 interface PatientDataCardProps {
   fullName: string;
@@ -50,12 +51,7 @@ export function PatientDataCard({
   };
 
   return (
-    <div className="bg-white overflow-hidden h-full px-6 py-7 border-b">
-      <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 pb-4">
-        {renderIcon()}
-        {renderTitle()}
-      </div>
-      <div>
+    <DetailSectionCard title={renderTitle()} icon={renderIcon()}>
         <DataPoint
           label={
             type === "node--civil_registry_request"
@@ -111,63 +107,6 @@ export function PatientDataCard({
             noBorder
           />
         )}
-      </div>
-    </div>
-    // <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden h-full">
-    //   <div className="px-5 py-4 bg-gray-50 border-b border-gray-200 text-lg font-semibold flex items-center gap-2.5">
-    //     {renderIcon()}
-    //     {renderTitle()}
-    //   </div>
-    //   <div className="p-5">
-    //     <DataPoint
-    //       label={
-    //         type === "node--civil_registry_request"
-    //           ? "Nombre del Contacto (WhatsApp)"
-    //           : "Nombre Completo"
-    //       }
-    //       value={fullName}
-    //     />
-
-    //     {type === "node--request_medication" && (
-    //       <div className="flex gap-5">
-    //         <div className="flex-1">
-    //           <DataPoint label="Tipo de Documento" value={documentType} />
-    //         </div>
-    //         <div className="flex-1">
-    //           <DataPoint label="Número de Documento" value={documentNumber} />
-    //         </div>
-    //       </div>
-    //     )}
-
-    //     <DataPoint
-    //       // label="Teléfono de Contacto"
-    //       label={
-    //         type === "node--marriage_certificate_request"
-    //           ? "Teléfono / WhatsApp"
-    //           : "Teléfono de Contacto"
-    //       }
-    //       value={
-    //         <span className="flex items-center gap-1">
-    //           <FaWhatsapp /> {phone}
-    //         </span>
-    //       }
-    //     />
-
-    //     <DataPoint
-    //       // label="Dirección de Entrega"
-    //       label={
-    //         type === "node--marriage_certificate_request"
-    //           ? "Dirección Indicada"
-    //           : type === "node--death_certificate_request"
-    //           ? "Dirección"
-    //           : type === "node--civil_registry_request"
-    //           ? "Dirección de Entrega"
-    //           : "Dirección de Entrega y Municipio"
-    //       }
-    //       value={`${address}, ${municipality}`}
-    //       noBorder
-    //     />
-    //   </div>
-    // </div>
+    </DetailSectionCard>
   );
 }

@@ -30,7 +30,6 @@ import {
   FileText,
   Calculator,
   CheckCircle2,
-  AlertTriangle,
 } from "lucide-react";
 import type { Request } from "../types";
 import { toast } from "sonner";
@@ -62,18 +61,11 @@ export function PaymentSummaryModal({
   onSuccess,
 }: PaymentSummaryModalProps) {
   const createPayment = useMutation(api.payments.create);
-  
-  const calculatedBaseValue = selectedRequests.reduce((acc, req) => {
-    const serviceVal = Number(req.serviceValue) || 0;
-    const priorityVal = Number(req.prioritizedValue) || 0;
-    const requestTotal = priorityVal > 0 ? priorityVal : serviceVal;
-    return acc + requestTotal;
-  }, 0);
 
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema) as any,
     defaultValues: {
-      baseValue: calculatedBaseValue,
+      baseValue: 0,
       additionalAmount: 0,
       discountAmount: 0,
       observations: "",
@@ -81,7 +73,6 @@ export function PaymentSummaryModal({
   });
 
   const baseValue = Number(form.watch("baseValue") || 0);
-  const isBaseValueModified = baseValue !== calculatedBaseValue;
   const additionalAmount = Number(form.watch("additionalAmount") || 0);
   const discountAmount = Number(form.watch("discountAmount") || 0);
   const numRequests = selectedRequests.length;
@@ -89,18 +80,17 @@ export function PaymentSummaryModal({
   // Total is base + additional - discount
   const totalAmount = Math.max(0, (baseValue + additionalAmount) - discountAmount);
 
-  // Efecto para actualizar el valor base si cambian las solicitudes seleccionadas
+  // Reiniciar el formulario al abrir: el valor base lo define el administrador
   useEffect(() => {
     if (isOpen) {
-      const newVal = selectedRequests.reduce((acc, req) => {
-        const serviceVal = Number(req.serviceValue) || 0;
-        const priorityVal = Number(req.prioritizedValue) || 0;
-        const requestTotal = priorityVal > 0 ? priorityVal : serviceVal;
-        return acc + requestTotal;
-      }, 0);
-      form.setValue("baseValue", newVal);
+      form.reset({
+        baseValue: 0,
+        additionalAmount: 0,
+        discountAmount: 0,
+        observations: "",
+      });
     }
-  }, [selectedRequests, isOpen, form]);
+  }, [isOpen, selectedRequests, form]);
 
   const { isSubmitting, isValid } = form.formState;
 
@@ -228,17 +218,16 @@ export function PaymentSummaryModal({
                         <FormControl>
                           <Input
                             type="number"
+                            min={0}
+                            step="0.01"
                             placeholder="0.00"
                             className="h-10 bg-slate-50/50 border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium text-sm"
                             {...field}
                           />
                         </FormControl>
-                        {isBaseValueModified && (
-                          <div className="flex items-center gap-1.5 mt-1.5 text-amber-600 bg-amber-50 px-2 py-1 rounded text-[10px] font-bold">
-                            <AlertTriangle className="size-3" />
-                            <span>Valor modificado (Orig: ${calculatedBaseValue.toLocaleString()})</span>
-                          </div>
-                        )}
+                        <p className="mt-1 text-[10px] font-medium text-slate-500">
+                          Ingrese el valor que la empresa paga al repartidor por estas solicitudes.
+                        </p>
                         <FormMessage className="text-[10px] font-bold" />
                       </FormItem>
                     )}

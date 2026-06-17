@@ -1,5 +1,15 @@
 import { ClipboardCheck, Save, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { DetailSectionCard } from "@/components/common/detail-section-card";
 
 export interface Distributor {
   id: string;
@@ -16,6 +26,8 @@ interface RequestManagementCardProps {
     logisticsCost: number;
     distributorId: string;
   }) => Promise<void>;
+  formId?: string;
+  hideSubmitButton?: boolean;
 }
 
 export function RequestManagementCard({
@@ -24,6 +36,8 @@ export function RequestManagementCard({
   assignedDistributor = "",
   distributors,
   onSave,
+  formId = "request-management-form",
+  hideSubmitButton = false,
 }: RequestManagementCardProps) {
   const [formData, setFormData] = useState({
     serviceValue: serviceValue || "",
@@ -47,74 +61,70 @@ export function RequestManagementCard({
   };
 
   return (
-    <div className="bg-[#F8F9FA] overflow-hidden h-full px-6 py-7">
-      <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 pb-4">
-        <ClipboardCheck className="w-5 h-5" />
-        Gestión / Asignación
-      </div>
-      <div>
-        <form onSubmit={handleSubmit}>
-          <div className="flex gap-5 mb-5">
-            <div className="flex-1">
-              <label
-                htmlFor="valorServicio"
-                className="block mb-2 font-medium text-gray-800"
-              >
-                Valor Total del Servicio ($)
-              </label>
-              <input
-                type="number"
-                id="valorServicio"
-                disabled={isSubmitting}
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-lg font-inherit text-base transition-colors focus:outline-none focus:border-blue-600 bg-white disabled:opacity-50 disabled:cursor-not-allowed"
-                placeholder="Ej: 15000"
-                value={formData.serviceValue}
-                onChange={(e) =>
-                  setFormData({ ...formData, serviceValue: e.target.value })
-                }
-              />
-            </div>
-          </div>
+    <DetailSectionCard title="Gestión / Asignación" icon={ClipboardCheck} variant="muted">
+      <form id={formId} onSubmit={handleSubmit} className="space-y-5">
+        <div>
+          <label
+            htmlFor="valorServicio"
+            className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Valor total del servicio ($)
+          </label>
+          <Input
+            type="number"
+            id="valorServicio"
+            disabled={isSubmitting}
+            placeholder="Ej: 15000"
+            value={formData.serviceValue}
+            onChange={(e) =>
+              setFormData({ ...formData, serviceValue: e.target.value })
+            }
+            className="h-11 rounded-xl bg-white"
+          />
+        </div>
 
-          <div className="mb-6">
-            <label
-              htmlFor="asignarRepartidor"
-              className="block mb-2 font-medium text-gray-800"
-            >
-              Asignar Repartidor
-            </label>
-            <select
-              id="asignarRepartidor"
-              disabled={isSubmitting}
-              className="bg-white w-full px-4 py-2.5 border border-gray-200 rounded-lg font-inherit text-base transition-colors focus:outline-none focus:border-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
-              value={formData.distributorId}
-              onChange={(e) =>
-                setFormData({ ...formData, distributorId: e.target.value })
-              }
-            >
-              <option value="">Seleccionar repartidor...</option>
+        <div>
+          <label
+            htmlFor="asignarRepartidor"
+            className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+          >
+            Asignar repartidor
+          </label>
+          <Select
+            value={formData.distributorId}
+            onValueChange={(value) =>
+              setFormData({ ...formData, distributorId: value })
+            }
+            disabled={isSubmitting}
+          >
+            <SelectTrigger id="asignarRepartidor" className="h-11 rounded-xl bg-white">
+              <SelectValue placeholder="Seleccionar repartidor..." />
+            </SelectTrigger>
+            <SelectContent>
               {distributors.map((distributor) => (
-                <option key={distributor.id} value={distributor.id}>
+                <SelectItem key={distributor.id} value={distributor.id}>
                   {distributor.name}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-          </div>
+            </SelectContent>
+          </Select>
+        </div>
 
-          <button
+        {!hideSubmitButton ? (
+          <Button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-[#2563EB] text-white border-none px-6 py-3 rounded-lg text-base font-medium cursor-pointer transition-all hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="h-11 w-full rounded-xl bg-blue-600 font-bold uppercase tracking-wide hover:bg-blue-700"
           >
             {isSubmitting ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader2 className="mr-2 size-4 animate-spin" />
             ) : (
-              <Save className="w-5 h-5" />
+              <Save className="mr-2 size-4" />
             )}
-            {isSubmitting ? "Guardando..." : "Guardar y Actualizar Solicitud"}
-          </button>
-        </form>
-      </div>
-    </div>
+            {isSubmitting ? "Guardando..." : "Guardar y actualizar solicitud"}
+          </Button>
+        ) : null}
+      </form>
+    </DetailSectionCard>
   );
 }

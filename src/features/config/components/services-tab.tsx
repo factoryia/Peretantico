@@ -117,7 +117,7 @@ export const ServicesTab = () => {
           setIsAlertOpen(open);
         }}
       />
-      <div className="space-y-4">
+      <div className="space-y-4 pb-4">
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between gap-4">
@@ -170,7 +170,7 @@ export const ServicesTab = () => {
                 : `${filteredServices.length} servicio(s) encontrado(s)`}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pb-8">
             <>
               <ServiceTable
                 services={services}

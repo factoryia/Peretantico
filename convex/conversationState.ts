@@ -511,12 +511,23 @@ export const listInboxLabels = query({
     if (!userId) return [];
 
     const rows = await ctx.db.query("inboxLabels").collect();
+    const conversations = await ctx.db.query("conversations").collect();
+    const countByLabel = new Map<string, Set<string>>();
+
+    for (const conversation of conversations) {
+      for (const label of conversation.labels ?? []) {
+        if (!countByLabel.has(label)) countByLabel.set(label, new Set());
+        countByLabel.get(label)!.add(conversation.contactId);
+      }
+    }
+
     return rows
       .sort((a, b) => a.name.localeCompare(b.name, "es"))
       .map((row) => ({
         _id: row._id,
         name: row.name,
         color: row.color,
+        conversationCount: countByLabel.get(row.name)?.size ?? 0,
       }));
   },
 });
@@ -546,6 +557,72 @@ export const addInboxLabel = mutation({
       createdAt: Date.now(),
       createdBy: userId,
     });
+  },
+});
+
+export const updateInboxLabel = mutation({
+  args: {
+    id: v.id("inboxLabels"),
+    name: v.optional(v.string()),
+    color: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("No autorizado");
+
+    const label = await ctx.db.get(args.id);
+    if (!label) throw new Error("Etiqueta no encontrada");
+
+    const oldName = label.name;
+    const nextName = args.name !== undefined ? args.name.trim() : oldName;
+    if (!nextName) throw new Error("Nombre de etiqueta vacío");
+
+    if (nextName.toLowerCase() !== oldName.toLowerCase()) {
+      if (RESERVED_INBOX_LABEL_NAMES.has(nextName.toLowerCase())) {
+        throw new Error("Ese nombre está reservado para un estado del sistema");
+      }
+      const allLabels = await ctx.db.query("inboxLabels").collect();
+      const duplicate = allLabels.find(
+        (row) => row._id !== args.id && row.name.toLowerCase() === nextName.toLowerCase()
+      );
+      if (duplicate) throw new Error("Ya existe una etiqueta con ese nombre");
+
+      const conversations = await ctx.db.query("conversations").collect();
+      for (const conversation of conversations) {
+        if (!conversation.labels?.includes(oldName)) continue;
+        const labels = conversation.labels.map((value) =>
+          value === oldName ? nextName : value
+        );
+        await ctx.db.patch(conversation._id, { labels, updatedAt: Date.now() });
+      }
+    }
+
+    const patch: { name?: string; color?: string } = {};
+    if (args.name !== undefined) patch.name = nextName;
+    if (args.color !== undefined) patch.color = args.color;
+    if (Object.keys(patch).length > 0) {
+      await ctx.db.patch(args.id, patch);
+    }
+  },
+});
+
+export const deleteInboxLabel = mutation({
+  args: { id: v.id("inboxLabels") },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("No autorizado");
+
+    const label = await ctx.db.get(args.id);
+    if (!label) return;
+
+    const conversations = await ctx.db.query("conversations").collect();
+    for (const conversation of conversations) {
+      if (!conversation.labels?.includes(label.name)) continue;
+      const labels = conversation.labels.filter((value) => value !== label.name);
+      await ctx.db.patch(conversation._id, { labels, updatedAt: Date.now() });
+    }
+
+    await ctx.db.delete(args.id);
   },
 });
 

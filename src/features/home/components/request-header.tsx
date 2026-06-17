@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import type { ServiceType } from "@/types/global";
 import {
   Church,
@@ -8,67 +7,65 @@ import {
   FileUser,
   Home,
 } from "lucide-react";
+import { RequestStatusBadge } from "@/components/common/request-status-badge";
 
 interface RequestHeaderProps {
   requestId: string;
   createdDate: string;
   status: string;
-  statusVariant?: "nuevo" | "en-proceso" | "completado" | "cancelado" | "sin-estado";
   type: ServiceType;
+}
+
+export function getRequestTitle(type: ServiceType, requestId: string): string {
+  switch (type) {
+    case "node--civil_registry_request":
+      return "Solicitud Registro Civil";
+    case "node--death_certificate_request":
+      return "Partida de Defunción";
+    case "node--marriage_certificate_request":
+      return "Solicitud Partida Matrimonio";
+    case "node--request_medication":
+      return `Solicitud #${requestId}`;
+    case "node--water_sample_fridge":
+      return "Cert. Entrega Agua";
+    case "node--property_certification":
+      return "Cert. Propiedad";
+    case "node--medical_bills":
+      return "Solicitud Recibo Médico";
+    case "node--property_unbundling_request":
+      return "Solicitud Desenglobe";
+    default:
+      return "Solicitud";
+  }
+}
+
+export function getRequestSubtitle(
+  type: ServiceType,
+  requestId: string,
+  createdDate: string
+): string {
+  if (type === "node--request_medication") {
+    return `Creada el: ${createdDate}`;
+  }
+  if (
+    type === "node--water_sample_fridge" ||
+    type === "node--property_certification" ||
+    type === "node--medical_bills" ||
+    type === "node--property_unbundling_request"
+  ) {
+    return `Ticket: #${requestId}`;
+  }
+  return `ID Solicitud: #${requestId}`;
 }
 
 export function RequestHeader({
   requestId,
   createdDate,
   status,
-  statusVariant = "nuevo",
   type,
 }: RequestHeaderProps) {
-  const statusStyles = {
-    nuevo: "bg-green-100 text-green-900",
-    "en-proceso": "bg-yellow-100 text-yellow-900",
-    completado: "bg-gray-200 text-gray-800",
-    cancelado: "bg-red-100 text-red-900",
-    "sin-estado": "bg-gray-100 text-gray-500 border border-gray-200",
-  };
-
-  const renderTitle = () => {
-    switch (type) {
-      case "node--civil_registry_request":
-        return "Solicitud Registro Civil";
-      case "node--death_certificate_request":
-        return "Partida de Defunción";
-      case "node--marriage_certificate_request":
-        return "Solicitud Partida Matrimonio";
-      case "node--request_medication":
-        return `Solicitud #${requestId}`;
-      case "node--water_sample_fridge":
-        return `Cert. Entrega Agua`;
-      case "node--property_certification":
-        return "Cert. Propiedad";
-      case "node--medical_bills":
-        return "Solicitud Recibo Médico";
-      case "node--property_unbundling_request":
-        return "Solicitud Desenglobe";
-      default:
-        return "Solicitud";
-    }
-  };
-
-  const renderSubtitle = () => {
-    if (type === "node--request_medication") {
-      return `Creada el: ${createdDate}`;
-    } else if (
-      type === "node--water_sample_fridge" ||
-      type === "node--property_certification" ||
-      type === "node--medical_bills" ||
-      type === "node--property_unbundling_request"
-    ) {
-      return `Ticket: #${requestId}`;
-    } else {
-      return `ID Solicitud: #${requestId}`;
-    }
-  };
+  const renderTitle = () => getRequestTitle(type, requestId);
+  const renderSubtitle = () => getRequestSubtitle(type, requestId, createdDate);
 
   const renderIcon = () => {
     switch (type) {
@@ -104,14 +101,7 @@ export function RequestHeader({
           {renderSubtitle()}
         </p>
       </div>
-      <span
-        className={cn(
-          "px-3 py-1.5 rounded-full text-xs font-medium",
-          statusStyles[statusVariant]
-        )}
-      >
-        {status}
-      </span>
+      <RequestStatusBadge label={status} status={status} />
     </div>
   );
 }

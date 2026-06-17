@@ -68,7 +68,7 @@ export function Paginator({
           value={pageSize.toString()}
           onValueChange={(value) => onPageSizeChange(Number(value))}
         >
-          <SelectTrigger className="w-[140px] h-9 bg-white border-gray-300">
+          <SelectTrigger className="h-9 w-[140px] rounded-xl border-primary/20 bg-white">
             <SelectValue placeholder={`${pageSize} / página`} />
           </SelectTrigger>
           <SelectContent>
@@ -86,7 +86,7 @@ export function Paginator({
         className={cn("flex items-center gap-1", totalPages <= 1 && "hidden")}
       >
         <button
-          className="w-8 h-8 flex items-center justify-center rounded-full border border-gray-300 bg-white hover:bg-gray-100 transition disabled:opacity-50"
+          className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-white transition hover:bg-primary/5 disabled:opacity-50"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
           aria-label="Página anterior"
@@ -103,12 +103,12 @@ export function Paginator({
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.8, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 20 }}
-                className={`w-8 h-8 flex items-center justify-center rounded-lg border transition font-medium
-                  ${
-                    page === currentPage
-                      ? "bg-blue-100 border-blue-500 text-blue-700 ring-2 ring-ring/20"
-                      : "bg-white border-gray-300 text-gray-700 hover:bg-gray-100"
-                  }`}
+                className={cn(
+                  "flex h-8 w-8 items-center justify-center rounded-xl border font-medium transition",
+                  page === currentPage
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/20"
+                    : "border-primary/20 bg-white text-slate-700 hover:bg-primary/5"
+                )}
                 onClick={() => onPageChange(page)}
                 aria-current={page === currentPage ? "page" : undefined}
                 aria-label={`Página ${page}`}
@@ -118,7 +118,7 @@ export function Paginator({
             ) : (
               <span
                 key={`ellipsis-${idx}`}
-                className="w-8 h-8 flex items-center justify-center text-gray-400"
+                className="flex h-8 w-8 items-center justify-center text-muted-foreground"
               >
                 ...
               </span>
@@ -126,7 +126,7 @@ export function Paginator({
           )}
         </AnimatePresence>
         <button
-          className="w-8 h-8 flex items-center justify-center rounded-full border border-gray-300 bg-white hover:bg-gray-100 transition disabled:opacity-50"
+          className="flex h-8 w-8 items-center justify-center rounded-full border border-primary/20 bg-white transition hover:bg-primary/5 disabled:opacity-50"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
           aria-label="Página siguiente"

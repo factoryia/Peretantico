@@ -20,21 +20,21 @@ export function Configuration() {
   };
 
   return (
-    <div className="h-dvh">
+    <div className="flex h-full flex-col overflow-hidden">
       <SidebarHeader title="Configuración" />
       {/* Desktop view */}
-      <div className="hidden lg:flex flex-1 overflow-hidden h-full">
+      <div className="hidden min-h-0 flex-1 overflow-hidden lg:flex">
         <ConfigSidebar
           activeSection={activeSection}
           onSectionChange={setActiveSection}
         />
-        <div className="flex-1 overflow-y-auto p-4 md:px-6">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-20 md:px-6">
           {renderContent()}
         </div>
       </div>
 
       {/* Mobile view */}
-      <div className="block lg:hidden h-full overflow-y-auto p-4 md:px-6">
+      <div className="block min-h-0 flex-1 overflow-y-auto p-4 pb-20 md:px-6 lg:hidden">
         <ConfigMobileTabs />
       </div>
     </div>

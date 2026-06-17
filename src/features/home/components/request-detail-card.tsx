@@ -2,6 +2,7 @@ import { Check, X, ClipboardList, File, FileUser, Info } from "lucide-react";
 import { DataPoint } from "./data-point";
 import type { ServiceType } from "@/types/global";
 import { Badge } from "@/components/ui/badge";
+import { DetailSectionCard } from "@/components/common/detail-section-card";
 import type {
   CompleteRequest,
   MedicalBillsInfoService,
@@ -80,12 +81,7 @@ export function RequestDetailCard({
     | undefined;
 
   return (
-    <div className="bg-white overflow-hidden h-full px-6 py-7 border-b">
-      <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 pb-4">
-        {renderIcon()}
-        {renderTitle()}
-      </div>
-      <div>
+    <DetailSectionCard title={renderTitle()} icon={renderIcon()}>
         {type === "node--request_medication" && (
           <>
             <DataPoint
@@ -287,7 +283,6 @@ export function RequestDetailCard({
               )}
             </div>
           )}
-      </div>
-    </div>
+    </DetailSectionCard>
   );
 }

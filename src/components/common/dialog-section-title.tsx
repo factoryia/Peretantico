@@ -14,7 +14,7 @@ export function DialogSectionTitle({
 }: DialogSectionTitleProps) {
   return (
     <div className={cn("space-y-1", className)}>
-      <h3 className="border-l-4 border-blue-600 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-900 rounded-r-md">
+      <h3 className="rounded-r-xl border-l-4 border-primary bg-primary/5 px-3 py-2 text-sm font-semibold text-primary">
         {children}
       </h3>
       {description ? (

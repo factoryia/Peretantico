@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import {
-  Loader,
   Edit,
   User,
   Package,
@@ -13,13 +12,6 @@ import {
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -56,6 +48,9 @@ import type {
 import type { CompleteRequest } from "../utils/complete-request";
 import { downloadRequestPdfFromCompleteRequest } from "../utils/request-pdf";
 import { useRequestDetail } from "../hooks/use-request-detail";
+import { FormDialogShell } from "@/components/common/form-dialog-shell";
+import { DialogFooterActions } from "@/components/common/dialog-footer-actions";
+import { DialogSectionHeader } from "@/components/common/dialog-section-header";
 
 interface EditRequestModalProps {
   isOpen: boolean;
@@ -415,56 +410,52 @@ export function EditRequestModal({
   if (!request || !isOpen) return null;
 
   return (
-    <Dialog
+    <FormDialogShell
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) onOpenChange(open);
       }}
-    >
-      <DialogContent className="sm:max-w-[800px] p-0 max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="px-6 py-4 border-b">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-gray-100 rounded-lg">
-                <Edit className="h-5 w-5 text-gray-600" />
-              </div>
-              <div>
-                <DialogTitle className="text-xl font-bold">
-                  Editar Solicitud
-                </DialogTitle>
-                <DialogDescription>
-                  Modifica la información de la solicitud seleccionada
-                </DialogDescription>
-              </div>
-            </div>
-            {request ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="gap-2 shrink-0"
-                onClick={() => {
-                  try {
-                    downloadRequestPdfFromCompleteRequest(request);
-                    toast.success("PDF descargado");
-                  } catch {
-                    toast.error("No se pudo generar el PDF");
-                  }
-                }}
-              >
-                <FileDown className="h-4 w-4" />
-                PDF
-              </Button>
-            ) : null}
-          </div>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(handleSubmit)}
-            className="px-6 py-4 space-y-6"
+      title="Editar Solicitud"
+      description="Modifica la información de la solicitud seleccionada"
+      icon={Edit}
+      size="lg"
+      headerExtra={
+        request ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-9 gap-2 rounded-xl"
+            onClick={() => {
+              try {
+                downloadRequestPdfFromCompleteRequest(request);
+                toast.success("PDF descargado");
+              } catch {
+                toast.error("No se pudo generar el PDF");
+              }
+            }}
           >
-            {/* Información Principal */}
+            <FileDown className="h-4 w-4" />
+            PDF
+          </Button>
+        ) : null
+      }
+      footer={
+        <DialogFooterActions
+          onCancel={() => onOpenChange(false)}
+          submitLabel="Actualizar Solicitud"
+          submitForm="edit-request-form"
+          isSubmitting={isSubmitting}
+        />
+      }
+    >
+      <Form {...form}>
+        <form
+          id="edit-request-form"
+          onSubmit={form.handleSubmit(handleSubmit)}
+          className="space-y-6 px-6 py-5"
+        >
+          <DialogSectionHeader icon={User} title="Información principal" />
             <div className="space-y-4">
               <h3 className="text-lg font-semibold flex items-center gap-2 border-b pb-2">
                 <Package className="h-5 w-5" />
@@ -1206,27 +1197,6 @@ export function EditRequestModal({
             </div>
           </form>
         </Form>
-
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={form.handleSubmit(handleSubmit)}
-            disabled={isSubmitting}
-            className="min-w-[120px]"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader className="mr-2 h-4 w-4 animate-spin" />
-                Actualizando...
-              </>
-            ) : (
-              "Actualizar Solicitud"
-            )}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    </FormDialogShell>
   );
 }

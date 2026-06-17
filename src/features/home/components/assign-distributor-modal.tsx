@@ -1,19 +1,14 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
-import { Search, Loader2, UserCheck, MapPin, Phone, Mail } from "lucide-react"
+import { Search, UserCheck, MapPin, Phone, Mail } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import type { AssignmentModalData } from "../types/request"
 import { fetchDistributors } from "../utils/request"
+import { FormDialogShell } from "@/components/common/form-dialog-shell"
+import { DialogFooterActions } from "@/components/common/dialog-footer-actions"
 
 interface Distributor {
   id: string
@@ -173,27 +168,33 @@ export function AssignDistributorModal({
 
   const getAvailabilityBadge = (available: boolean) => {
     return available ? (
-      <Badge className="bg-green-100 text-green-800">Disponible</Badge>
+      <Badge variant="success" className="rounded-full">Disponible</Badge>
     ) : (
-      <Badge className="bg-red-100 text-red-800">No disponible</Badge>
+      <Badge variant="destructive" className="rounded-full">No disponible</Badge>
     )
   }
 
   if (!data) return null
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[800px] p-0 max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="px-6 py-4 border-b">
-          <DialogTitle className="text-lg font-semibold">
-            Asignar Repartidor
-          </DialogTitle>
-          <p className="text-sm text-muted-foreground">
-            Solicitud: {data.requestNumber}
-          </p>
-        </DialogHeader>
-
-        <div className="px-6 py-4 space-y-6">
+    <FormDialogShell
+      open={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+      title="Asignar Repartidor"
+      description={`Solicitud: ${data.requestNumber}`}
+      icon={UserCheck}
+      size="lg"
+      footer={
+        <DialogFooterActions
+          onCancel={onClose}
+          submitLabel="Asignar Repartidor"
+          onSubmit={handleAssign}
+          submitDisabled={!selectedDistributor || isLoading}
+          isSubmitting={isLoading}
+        />
+      }
+    >
+      <div className="space-y-6 px-6 py-5">
           {/* Buscador */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
@@ -215,10 +216,10 @@ export function AssignDistributorModal({
               {filteredDistributors.map((distributor) => (
                 <div
                   key={distributor.id}
-                  className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+                  className={`cursor-pointer rounded-xl border p-4 transition-colors ${
                     selectedDistributor === distributor.id
-                      ? "border-primary bg-primary/5"
-                      : "border-gray-200 hover:border-gray-300"
+                      ? "border-blue-500 bg-blue-50/60"
+                      : "border-slate-200 hover:border-slate-300"
                   }`}
                   onClick={() => setSelectedDistributor(distributor.id)}
                 >
@@ -277,27 +278,6 @@ export function AssignDistributorModal({
             )}
           </div>
         </div>
-
-        <div className="flex justify-end gap-3 px-6 py-4 border-t bg-gray-50">
-          <Button variant="outline" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleAssign}
-            disabled={!selectedDistributor || isLoading}
-            className="min-w-[120px]"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Asignando...
-              </>
-            ) : (
-              "Asignar Repartidor"
-            )}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    </FormDialogShell>
   )
 }

@@ -2,13 +2,6 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Plus, ChevronsUpDown } from "lucide-react";
 import {
@@ -56,6 +49,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { CustomerFormDialog } from "@/features/client/components/customer-dialog";
 import { RequiredDot } from "@/components/common/required-dot";
+import { FormDialogShell } from "@/components/common/form-dialog-shell";
+import { DialogFooterActions } from "@/components/common/dialog-footer-actions";
+import { DialogSectionHeader } from "@/components/common/dialog-section-header";
 
 interface NewRequestModalProps {
   isOpen: boolean;
@@ -370,28 +366,35 @@ export function NewRequestModal({
   if (!isOpen) return null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChangeWrapper}>
-      <DialogContent className="sm:max-w-[700px] p-0 max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="px-6 py-4 border-b">
-          <DialogTitle className="text-lg font-semibold flex items-center gap-2">
-            <Plus className="h-5 w-5" />
-            Nueva Solicitud
-          </DialogTitle>
-          <DialogDescription>
-            Completa la información para crear una nueva solicitud.
-            Los campos cambiarán según el servicio seleccionado.
-          </DialogDescription>
-          {error && (
-            <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded-md">
-              <p className="text-sm text-red-600">{error}</p>
-            </div>
-          )}
-        </DialogHeader>
+    <>
+    <FormDialogShell
+      open={isOpen}
+      onOpenChange={handleOpenChangeWrapper}
+      title="Nueva Solicitud"
+      description="Completa la información para crear una nueva solicitud. Los campos cambiarán según el servicio seleccionado."
+      icon={Plus}
+      size="lg"
+      footer={
+        <DialogFooterActions
+          onCancel={() => onOpenChange(false)}
+          submitLabel="Crear Solicitud"
+          submitForm="new-request-form"
+        />
+      }
+    >
+      {error ? (
+        <div className="mx-6 mt-5 rounded-xl border border-red-200 bg-red-50 p-3">
+          <p className="text-sm text-red-600">{error}</p>
+        </div>
+      ) : null}
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 px-6 py-4">
-            
-            {/* Información General */}
+      <Form {...form}>
+        <form
+          id="new-request-form"
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-6 px-6 py-5"
+        >
+          <DialogSectionHeader title="Información general" />
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2 md:col-span-1">
                 <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider font-bold mb-1 block">
@@ -804,13 +807,8 @@ export function NewRequestModal({
             </div>
 
             {/* Gestión de Solicitud */}
-            <div className="space-y-4 border rounded-md p-4 bg-gray-50/50">
-              <h3 className="text-sm font-medium border-b pb-2">
-                Gestión de Solicitud
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                Seleccione los ajustes de su solicitud
-              </p>
+            <DialogSectionHeader title="Gestión de solicitud" description="Seleccione los ajustes de su solicitud" />
+            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField
@@ -880,27 +878,9 @@ export function NewRequestModal({
                 />
               </div>
             </div>
-            
-            {/* Botones de Acción */}
-            <div className="flex justify-end gap-2 pt-4 border-t">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                disabled={false} // createRequest no expone loading directamente de forma simple aquí sin useMutationState, pero es rápido
-              >
-                Cancelar
-              </Button>
-              <Button 
-                type="submit" 
-                disabled={false}
-              >
-                Crear Solicitud
-              </Button>
-            </div>
           </form>
         </Form>
-      </DialogContent>
+    </FormDialogShell>
       
       {/* Modal para crear cliente */}
       <CustomerFormDialog
@@ -912,6 +892,6 @@ export function NewRequestModal({
           // Recargar lista de clientes - Convex lo hace automáticamente
         }}
       />
-    </Dialog>
+    </>
   );
 }

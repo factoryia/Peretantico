@@ -1,6 +1,7 @@
 import { DollarSign } from "lucide-react";
 import { DataPoint } from "./data-point";
 import { cn } from "@/lib/utils";
+import { DetailSectionCard } from "@/components/common/detail-section-card";
 
 interface PaymentPriorityCardProps {
   priority: "normal" | "prioritario" | "urgente";
@@ -24,12 +25,7 @@ export function PaymentPriorityCard({
   };
 
   return (
-    <div className="bg-white overflow-hidden h-full px-6 py-7 border-b">
-      <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 pb-4">
-        <DollarSign className="w-5 h-5 text-blue-600" />
-        Pago y Prioridad
-      </div>
-      <div>
+    <DetailSectionCard title="Pago y prioridad" icon={DollarSign}>
         <div className="flex justify-between gap-5">
           <div className="flex-1">
             <DataPoint
@@ -51,7 +47,6 @@ export function PaymentPriorityCard({
             <DataPoint noBorder label="Método de Pago" value={paymentMethod} />
           </div>
         </div>
-      </div>
-    </div>
+    </DetailSectionCard>
   );
 }

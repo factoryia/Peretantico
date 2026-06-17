@@ -1,12 +1,6 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { CheckCircle2, Image, XCircle, FileDown } from "lucide-react";
+import { CheckCircle2, Image, XCircle, FileDown, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { RequestHeader } from "./request-header";
+import { getRequestSubtitle, getRequestTitle } from "./request-header";
 import { PatientDataCard } from "./patient-data-card";
 import { RequestDetailCard } from "./request-detail-card";
 import { PaymentPriorityCard } from "./payment-priority-card";
@@ -33,6 +27,13 @@ import { DistributorDeliveryForm } from "./distributor-delivery-form";
 import { ImageModal } from "./image-modal";
 import { useState } from "react";
 import { useDistributorId } from "../hooks/use-distributor-id";
+import { FormDialogShell } from "@/components/common/form-dialog-shell";
+import { DialogFooterActions } from "@/components/common/dialog-footer-actions";
+import { DetailSectionCard } from "@/components/common/detail-section-card";
+import {
+  mapRequestStatusToLabel,
+  RequestStatusBadge,
+} from "@/components/common/request-status-badge";
 
 interface RequestDetailViewModalProps {
   isOpen: boolean;
@@ -157,50 +158,7 @@ export function RequestDetailViewModal({
     }
   };
 
-  // Determinar variante del estado
-  const getStatusVariant = (
-    statusName: string
-  ): "nuevo" | "en-proceso" | "completado" | "cancelado" | "sin-estado" => {
-    const lowerStatus = statusName.toLowerCase();
-    if (lowerStatus.includes("sin estado") || lowerStatus === "")
-      return "sin-estado";
-    if (
-      lowerStatus.includes("rechaz") ||
-      lowerStatus.includes("cancel") ||
-      lowerStatus.includes("incompleta")
-    )
-      return "cancelado";
-    if (lowerStatus.includes("nuevo")) return "nuevo";
-    if (
-      lowerStatus.includes("proceso") ||
-      lowerStatus.includes("asignado") ||
-      lowerStatus.includes("camino")
-    )
-      return "en-proceso";
-    if (
-      lowerStatus.includes("completado") ||
-      lowerStatus.includes("entregado") ||
-      lowerStatus.includes("atendida") ||
-      lowerStatus.includes("finalizada")
-    )
-      return "completado";
-    return "sin-estado";
-  };
-
-  const mapRequestStatusToLabel = (status?: string | null) => {
-    switch (status) {
-      case "Finalizada":
-        return "Finalizada";
-      case "Atendida":
-        return "Finalizada";
-      case "EnProceso":
-        return "En proceso";
-      case "Incompleta":
-        return "Incompleta";
-      default:
-        return "Sin estado";
-    }
-  };
+  // Determinar variante del estado — handled by RequestStatusBadge
 
   const normalizePaymentMethod = (value?: string | null) => {
     const normalized = String(value ?? "")
@@ -349,44 +307,99 @@ export function RequestDetailViewModal({
     return request.applicant?.address || "Sin dirección";
   };
 
+  const serviceType = request.infoService?.type || "Sin tipo";
+  const requestTitle = getRequestTitle(serviceType, request.field_application_number || "Sin número");
+  const requestSubtitle = getRequestSubtitle(
+    serviceType,
+    request.field_application_number || "Sin número",
+    formatDate(request.created)
+  );
+  const showAdminValidationActions =
+    !isDistributor &&
+    request.adminValidationStatus === "pending" &&
+    paymentMethodKey === "transfer";
+
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[95vw] max-h-[95vh] overflow-y-auto p-0">
-        <DialogHeader className="sr-only">
-          <DialogTitle>Detalle de Solicitud</DialogTitle>
-        </DialogHeader>
-
-        <div className="bg-white min-h-screen p-0 font-['Poppins',sans-serif]">
-          <RequestHeader
-            type={request.infoService?.type || "Sin tipo"}
-            requestId={request.field_application_number || "Sin número"}
-            createdDate={formatDate(request.created)}
-            status={statusLabel}
-            statusVariant={getStatusVariant(statusLabel)}
+    <>
+    <FormDialogShell
+      open={isOpen}
+      onOpenChange={onOpenChange}
+      title={requestTitle}
+      description={requestSubtitle}
+      icon={FileText}
+      size="xl"
+      headerExtra={
+        <>
+          <RequestStatusBadge status={request.requestStatus} label={statusLabel} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-9 gap-2 rounded-xl"
+            onClick={() => {
+              try {
+                downloadRequestPdfFromCompleteRequest(request);
+                toast.success("PDF descargado");
+              } catch (error) {
+                console.error(error);
+                toast.error("No se pudo generar el PDF");
+              }
+            }}
+          >
+            <FileDown className="h-4 w-4" />
+            PDF
+          </Button>
+        </>
+      }
+      bodyClassName="bg-slate-50/60"
+      footer={
+        <>
+          {showAdminValidationActions ? (
+            <div className="mr-auto flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                className="h-11 rounded-xl"
+                onClick={() => handleAdminValidation("approved")}
+              >
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                Aprobar comprobante
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                className="h-11 rounded-xl"
+                onClick={() => handleAdminValidation("rejected")}
+              >
+                <XCircle className="mr-2 h-4 w-4" />
+                Rechazar comprobante
+              </Button>
+            </div>
+          ) : null}
+          <DialogFooterActions
+            onCancel={() => onOpenChange(false)}
+            cancelLabel="Cerrar"
+            submitLabel={
+              canRegisterDelivery
+                ? "Guardar entrega"
+                : !isDistributor
+                  ? "Guardar cambios"
+                  : undefined
+            }
+            submitForm={
+              canRegisterDelivery
+                ? "distributor-delivery-form"
+                : !isDistributor
+                  ? "request-management-form"
+                  : undefined
+            }
           />
-
-          <div className="flex justify-center border-b bg-slate-50 px-4 py-3">
-            <Button
-              type="button"
-              variant="outline"
-              className="gap-2"
-              onClick={() => {
-                try {
-                  downloadRequestPdfFromCompleteRequest(request);
-                  toast.success("PDF descargado");
-                } catch (error) {
-                  console.error(error);
-                  toast.error("No se pudo generar el PDF");
-                }
-              }}
-            >
-              <FileDown className="h-4 w-4" />
-              Descargar PDF para imprimir
-            </Button>
-          </div>
-
-          {/* Primera fila de tarjetas */}
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(350px,1fr))]">
+        </>
+      }
+    >
+      <div className="space-y-5 p-6">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             {request.infoService?.type !== "node--property_certification" && (
               <PatientDataCard
                 type={request.infoService?.type || "Sin tipo"}
@@ -427,21 +440,16 @@ export function RequestDetailViewModal({
               }
             />
 
-            {/* Datos del Servicio (solo visualización) */}
-            {(Array.isArray(request.data) && request.data.length > 0) || (isDetailLoading && !request.data) ? (
-              <div className="p-4">
-                <h4 className="font-semibold mb-2">
-                  {request.subservice?.name ||
-                    request.infoService?.type ||
-                    "Datos del Servicio"}
-                </h4>
+            {(Array.isArray(request.data) && request.data.length > 0) ||
+            (isDetailLoading && !request.data) ? (
+              <DetailSectionCard title="Datos del servicio">
                 {isDetailLoading && (!request.data || request.data.length === 0) ? (
-                    <div className="animate-pulse space-y-3">
-                        <div className="h-10 bg-gray-100 rounded w-full"></div>
-                        <div className="h-10 bg-gray-100 rounded w-full"></div>
-                    </div>
+                  <div className="animate-pulse space-y-3">
+                    <div className="h-10 w-full rounded bg-gray-100" />
+                    <div className="h-10 w-full rounded bg-gray-100" />
+                  </div>
                 ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   {request.data
                     ?.sort(
                       (a, b) => (a.field?.order ?? 0) - (b.field?.order ?? 0)
@@ -484,7 +492,7 @@ export function RequestDetailViewModal({
                       return (
                         <div
                           key={d.id}
-                          className="border rounded-lg p-3 bg-gray-50"
+                          className="rounded-xl border border-slate-200 bg-slate-50 p-3"
                         >
                           <div className="text-xs text-gray-500">
                             {field?.name || "Campo"}
@@ -507,133 +515,126 @@ export function RequestDetailViewModal({
                         </div>
                       );
                     })}
-                </div>
-                )}
-              </div>
-            ) : null}
-          </div>
-
-            {(request.addressSnapshot || (request.attachmentGroups?.length ?? 0) > 0 || request.adminValidationStatus) && (
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(350px,1fr))] border-b">
-                {request.addressSnapshot && (
-                  <div className="bg-white overflow-hidden px-6 py-7 border-r">
-                    <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold pb-4">
-                      Dirección confirmada
-                    </div>
-                    <div className="space-y-2 text-sm text-slate-700">
-                      <p className="font-medium text-slate-900">{request.addressSnapshot.raw}</p>
-                      <p>
-                        Fuente: {request.addressSnapshot.source === "user_edit" ? "Editada por el usuario" : "Perfil del cliente"}
-                      </p>
-                    </div>
                   </div>
                 )}
-
-                {(request.attachmentGroups?.length ?? 0) > 0 && (
-                  <AttachmentsCard
-                    type={request.infoService?.type || "node--request"}
-                    groups={request.attachmentGroups?.map((group) => ({
-                      key: group.key,
-                      title: group.title,
-                      items: group.items.map((item) => ({
-                        id: item.id,
-                        url: item.url,
-                        label: item.label,
-                        alt: item.label,
-                        kind: item.kind,
-                        fieldId: item.fieldId,
-                        fieldName: item.fieldName,
-                      })),
-                    }))}
-                  />
-                )}
-
-                {request.adminValidationStatus && (
-                  <div className="bg-white overflow-hidden px-6 py-7">
-                    <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold pb-4">
-                      Validación administrativa
-                    </div>
-                    <div className="space-y-3 text-sm text-slate-700">
-                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                        <p><span className="font-semibold">Estado:</span> {adminValidationStatusLabel}</p>
-                        <p><span className="font-semibold">Flujo:</span> {request.flowStatus || "Sin etapa"}</p>
-                        <p><span className="font-semibold">Pago:</span> {request.paymentFlowStatus || paymentMethodLabel}</p>
-                        {request.adminValidationReason && (
-                          <p><span className="font-semibold">Motivo:</span> {request.adminValidationReason}</p>
-                        )}
-                      </div>
-
-                      {!isDistributor && request.adminValidationStatus === "pending" && paymentMethodKey === "transfer" && (
-                        <div className="flex flex-wrap gap-2">
-                          <Button type="button" onClick={() => handleAdminValidation("approved")}>
-                            <CheckCircle2 className="h-4 w-4" /> Aprobar comprobante
-                          </Button>
-                          <Button type="button" variant="destructive" onClick={() => handleAdminValidation("rejected")}>
-                            <XCircle className="h-4 w-4" /> Rechazar comprobante
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Evidencia de Entrega */}
-            {request.evidenceUrl && (
-            <div className="bg-white overflow-hidden px-6 py-7 border-b">
-              <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 pb-4">
-                <Image className="size-5 text-blue-600" />
-                Evidencia de Entrega
-              </div>
-              <div className="rounded-lg border p-4 bg-gray-50 flex flex-col items-center gap-4">
-                <img
-                  src={request.evidenceUrl}
-                  alt="Evidencia de entrega"
-                  className="max-w-full h-auto rounded-md object-contain max-h-[400px]"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => window.open(request.evidenceUrl, "_blank")}
-                >
-                  Ver en tamaño completo
-                </Button>
-              </div>
-            </div>
-            )}
-
-            {canRegisterDelivery ? (
-              <div className="bg-white overflow-hidden px-6 py-7 border-b">
-                <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold pb-4">
-                  Registrar entrega con fotos
-                </div>
-                <DistributorDeliveryForm
-                  requestId={request.id}
-                  initialObservations={request.field_observations}
-                  onPreviewImage={(url, caption) => setPreviewImage({ url, caption })}
-                  onSuccess={() => onOpenChange(false)}
-                />
-              </div>
+              </DetailSectionCard>
             ) : null}
+        </div>
 
-            {!canRegisterDelivery && request?.distributor && !isDeliveryClosed ? (
-              <div className="bg-white overflow-hidden px-6 py-7 border-b">
-                <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900 space-y-2">
-                  <p className="font-semibold">Fotos de radicado y evidencia</p>
+        {(request.addressSnapshot ||
+          (request.attachmentGroups?.length ?? 0) > 0 ||
+          request.adminValidationStatus) && (
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            {request.addressSnapshot && (
+              <DetailSectionCard title="Dirección confirmada">
+                <div className="space-y-2 text-sm text-slate-700">
+                  <p className="font-medium text-slate-900">
+                    {request.addressSnapshot.raw}
+                  </p>
                   <p>
-                    Las fotos las sube el repartidor asignado ({request.distributor.name}) desde{" "}
-                    <strong>Mis Entregas</strong> en el menú lateral, al marcar la solicitud como completada.
-                  </p>
-                  <p className="text-blue-800">
-                    No están en Repartidores ni en Editar solicitud: son datos de la visita del repartidor.
+                    Fuente:{" "}
+                    {request.addressSnapshot.source === "user_edit"
+                      ? "Editada por el usuario"
+                      : "Perfil del cliente"}
                   </p>
                 </div>
-              </div>
-            ) : null}
+              </DetailSectionCard>
+            )}
 
-          {/* Segunda fila de tarjetas */}
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(350px,1fr))]">
+            {(request.attachmentGroups?.length ?? 0) > 0 && (
+              <AttachmentsCard
+                type={request.infoService?.type || "node--request"}
+                groups={request.attachmentGroups?.map((group) => ({
+                  key: group.key,
+                  title: group.title,
+                  items: group.items.map((item) => ({
+                    id: item.id,
+                    url: item.url,
+                    label: item.label,
+                    alt: item.label,
+                    kind: item.kind,
+                    fieldId: item.fieldId,
+                    fieldName: item.fieldName,
+                  })),
+                }))}
+              />
+            )}
+
+            {request.adminValidationStatus && (
+              <DetailSectionCard title="Validación administrativa">
+                <div className="space-y-3 text-sm text-slate-700">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    <p>
+                      <span className="font-semibold">Estado:</span>{" "}
+                      {adminValidationStatusLabel}
+                    </p>
+                    <p>
+                      <span className="font-semibold">Flujo:</span>{" "}
+                      {request.flowStatus || "Sin etapa"}
+                    </p>
+                    <p>
+                      <span className="font-semibold">Pago:</span>{" "}
+                      {request.paymentFlowStatus || paymentMethodLabel}
+                    </p>
+                    {request.adminValidationReason && (
+                      <p>
+                        <span className="font-semibold">Motivo:</span>{" "}
+                        {request.adminValidationReason}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </DetailSectionCard>
+            )}
+          </div>
+        )}
+
+        {request.evidenceUrl && (
+          <DetailSectionCard title="Evidencia de entrega" icon={Image}>
+            <div className="flex flex-col items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <img
+                src={request.evidenceUrl}
+                alt="Evidencia de entrega"
+                className="max-h-[400px] h-auto max-w-full rounded-md object-contain"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => window.open(request.evidenceUrl, "_blank")}
+              >
+                Ver en tamaño completo
+              </Button>
+            </div>
+          </DetailSectionCard>
+        )}
+
+        {canRegisterDelivery ? (
+          <DetailSectionCard title="Registrar entrega con fotos">
+            <DistributorDeliveryForm
+              requestId={request.id}
+              initialObservations={request.field_observations}
+              onPreviewImage={(url, caption) => setPreviewImage({ url, caption })}
+              onSuccess={() => onOpenChange(false)}
+              hideSubmitButton
+            />
+          </DetailSectionCard>
+        ) : null}
+
+        {!canRegisterDelivery && request?.distributor && !isDeliveryClosed ? (
+          <DetailSectionCard title="Fotos de radicado y evidencia">
+            <div className="space-y-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+              <p className="font-semibold">Subida por el repartidor asignado</p>
+              <p>
+                Las fotos las sube el repartidor asignado ({request.distributor.name}) desde{" "}
+                <strong>Mis Entregas</strong> en el menú lateral, al marcar la solicitud como
+                completada.
+              </p>
+            </div>
+          </DetailSectionCard>
+        ) : null}
+
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             <PaymentPriorityCard
               priority={
                 request.infoService?.priority ? "prioritario" : "normal"
@@ -648,11 +649,12 @@ export function RequestDetailViewModal({
                 assignedDistributor={request.distributor?.id || ""}
                 distributors={distributorsList}
                 onSave={handleSave}
+                hideSubmitButton
               />
             )}
-          </div>
         </div>
-      </DialogContent>
+      </div>
+    </FormDialogShell>
 
       <ImageModal
         isOpen={!!previewImage}
@@ -660,6 +662,6 @@ export function RequestDetailViewModal({
         caption={previewImage?.caption ?? ""}
         onClose={() => setPreviewImage(null)}
       />
-    </Dialog>
+    </>
   );
 }

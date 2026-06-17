@@ -17,6 +17,19 @@ import type { Id } from "@convex/_generated/dataModel";
 
 const ALLOWED_EXTENSIONS = ["png", "gif", "jpg", "jpeg", "webp"];
 
+const VISIT_OUTCOME_OPTIONS = [
+  { value: "Atendida" as const, label: "✅ Completada" },
+  { value: "Incompleta" as const, label: "⚠️ Completada parcialmente" },
+  { value: "EnProceso" as const, label: "❌ No completada" },
+] as const;
+
+type VisitOutcome = (typeof VISIT_OUTCOME_OPTIONS)[number]["value"];
+
+function getVisitOutcomeLabel(outcome: VisitOutcome): string {
+  return VISIT_OUTCOME_OPTIONS.find((option) => option.value === outcome)?.label ?? outcome;
+}
+
+
 type DeliveryAttachmentInput = {
   storageId: Id<"_storage">;
   fileName: string;
@@ -29,17 +42,21 @@ export function DistributorDeliveryForm({
   initialObservations,
   onSuccess,
   onPreviewImage,
+  formId = "distributor-delivery-form",
+  hideSubmitButton = false,
 }: {
   requestId: string;
   initialObservations?: string;
   onSuccess?: () => void;
   onPreviewImage?: (url: string, caption: string) => void;
+  formId?: string;
+  hideSubmitButton?: boolean;
 }) {
   const [radicadoFile, setRadicadoFile] = useState<File | null>(null);
   const [additionalFiles, setAdditionalFiles] = useState<File[]>([]);
   const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [outcome, setOutcome] = useState<"Atendida" | "Incompleta" | "EnProceso">("Atendida");
+  const [outcome, setOutcome] = useState<VisitOutcome>("Atendida");
   const [observations, setObservations] = useState(initialObservations ?? "");
 
   const generateUploadUrl = useMutation(api.files.generateUploadUrl);
@@ -156,10 +173,10 @@ export function DistributorDeliveryForm({
 
       toast.success(
         outcome === "Atendida"
-          ? "Entrega registrada con fotos"
+          ? "Entrega registrada como completada"
           : outcome === "Incompleta"
-            ? "Solicitud marcada como incompleta"
-            : "Solicitud quedó pendiente"
+            ? "Entrega registrada como completada parcialmente"
+            : "Entrega registrada como no completada"
       );
       setRadicadoFile(null);
       setAdditionalFiles([]);
@@ -173,7 +190,7 @@ export function DistributorDeliveryForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form id={formId} onSubmit={handleSubmit} className="space-y-4">
       <div className="rounded-lg border border-blue-100 bg-blue-50/40 px-4 py-3 text-sm text-blue-900">
         Sube aquí las fotos de la entrega. Si el servicio requiere radicado, la foto del sello es obligatoria.
       </div>
@@ -182,15 +199,17 @@ export function DistributorDeliveryForm({
         <Label className="text-xs font-semibold uppercase text-gray-500">Resultado de la visita</Label>
         <Select
           value={outcome}
-          onValueChange={(value) => setOutcome(value as "Atendida" | "Incompleta" | "EnProceso")}
+          onValueChange={(value) => setOutcome(value as VisitOutcome)}
         >
           <SelectTrigger className="h-10 bg-white">
-            <SelectValue />
+            <SelectValue>{getVisitOutcomeLabel(outcome)}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="Atendida">Completada</SelectItem>
-            <SelectItem value="Incompleta">Incompleta (a medias)</SelectItem>
-            <SelectItem value="EnProceso">Pendiente / no completada</SelectItem>
+            {VISIT_OUTCOME_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -297,19 +316,21 @@ export function DistributorDeliveryForm({
         </div>
       ) : null}
 
-      <Button type="submit" className="w-full" disabled={isSubmitting}>
-        {isSubmitting ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Guardando...
-          </>
-        ) : (
-          <>
-            <Upload className="mr-2 h-4 w-4" />
-            Guardar entrega con fotos
-          </>
-        )}
-      </Button>
+      {!hideSubmitButton ? (
+        <Button type="submit" className="h-11 w-full rounded-xl" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Guardando...
+            </>
+          ) : (
+            <>
+              <Upload className="mr-2 h-4 w-4" />
+              Guardar entrega con fotos
+            </>
+          )}
+        </Button>
+      ) : null}
     </form>
   );
 }
