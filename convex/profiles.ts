@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { isServiceCustomerProfile } from "./profiles.helpers";
@@ -290,7 +290,7 @@ export const createCustomer = mutation({
       .first();
     
     if (existing) {
-      throw new Error("Ya existe un cliente con este número de documento");
+      throw new ConvexError("Ya existe un cliente con este número de documento");
     }
 
     const existingByPhone = await ctx.db

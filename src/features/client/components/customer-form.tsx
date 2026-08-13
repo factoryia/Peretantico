@@ -49,6 +49,33 @@ import { DOCUMENT_TYPE_TAXONOMY_KEY, PROFILE_QUERY_KEY } from "../constants";
 import { RequiredDot } from "@/components/common/required-dot";
 import { departamento } from "../constants/colombia";
 
+function getConvexErrorMessage(error: unknown): string | null {
+  if (!error || typeof error !== "object" || !("data" in error)) return null;
+  const data = (error as { data: unknown }).data;
+  if (typeof data === "string" && data.trim()) return data;
+  if (
+    data &&
+    typeof data === "object" &&
+    "message" in data &&
+    typeof (data as { message: unknown }).message === "string"
+  ) {
+    return (data as { message: string }).message;
+  }
+  return null;
+}
+
+function getFormErrorMessage(error: unknown, fallback: string): string {
+  const convexMessage = getConvexErrorMessage(error);
+  if (convexMessage) return convexMessage;
+  if (error instanceof Error) {
+    const msg = error.message;
+    if (msg && !msg.includes("Server Error") && !msg.startsWith("[CONVEX")) {
+      return msg;
+    }
+  }
+  return fallback;
+}
+
 // --- Normalización de datos opcionales ---
 function normalizeCustomerData(customer?: Customer) {
   if (!customer) return undefined;
@@ -196,12 +223,22 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
       form.reset();
     } catch (error) {
       console.error(error);
-      const errorMessage = error instanceof Error ? error.message : "Error desconocido";
-      if (errorMessage.includes("Ya existe un cliente")) {
-        toast.error("Ya existe un cliente con este número de documento");
-      } else {
-        toast.error("Ocurrió un error al enviar el formulario");
+      const errorMessage = getFormErrorMessage(
+        error,
+        "Ocurrió un error al enviar el formulario. Inténtalo de nuevo."
+      );
+      const isDuplicateDocument = errorMessage
+        .toLowerCase()
+        .includes("número de documento");
+
+      if (isDuplicateDocument) {
+        form.setError("documentNumber", { type: "server", message: errorMessage });
       }
+
+      toast.error(
+        mode === "create" ? "No se pudo crear el cliente" : "No se pudo actualizar el cliente",
+        { description: errorMessage }
+      );
     }
   };
 
