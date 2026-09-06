@@ -4,6 +4,7 @@ import { ConfigSidebar } from "@/features/config/components/config-sidebar";
 import { ServicesTab } from "@/features/config/components/services-tab";
 import { SpecialDatesTab } from "../components/dates/especial-dates-tab";
 import { ConfigMobileTabs } from "../components/config-mobile-tabs";
+import { WhatsappTab } from "../components/whatsapp/whatsapp-tab";
 
 export function Configuration() {
   const [activeSection, setActiveSection] = useState("servicios");
@@ -14,6 +15,8 @@ export function Configuration() {
         return <ServicesTab />;
       case "fechas":
         return <SpecialDatesTab />;
+      case "whatsapp":
+        return <WhatsappTab />;
       default:
         return <ServicesTab />;
     }

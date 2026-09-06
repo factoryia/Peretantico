@@ -3,11 +3,11 @@
 import { Plus, Users as UsersIcon, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useState, useTransition } from "react";
 import { SidebarHeader } from "@/components/navigation/sidebar-header";
 import { useUsersQuery, useUserMutations } from "../hooks/use-users";
 import { UserCard } from "../components/user-card";
+import { UserTable } from "../components/user-table";
 import { UserDialog } from "../components/user-dialog";
 import { ChangePasswordDialog } from "../components/change-password-dialog";
 import { UserSkeleton } from "../components/user-skeleton";
@@ -51,10 +51,16 @@ export function UsersPage() {
     }
   };
 
-  const filteredUsers = users?.filter((user) =>
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredUsers = users?.filter(
+    (user) =>
+      user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const openCreate = () => {
+    setSelectedUser(null);
+    setIsDialogOpen(true);
+  };
 
   return (
     <>
@@ -69,107 +75,96 @@ export function UsersPage() {
         }}
       />
 
-      <div className="h-dvh flex flex-col">
+      <div className="flex h-dvh flex-col">
         <SidebarHeader title="Configuración" />
         <div className="flex-1 overflow-y-auto pb-20">
-          <div className="space-y-6 font-['Poppins',sans-serif] p-4 md:p-6">
-            {/* Header Section */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border relative overflow-hidden border-l-4 border-l-blue-600">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-blue-50 rounded-lg">
-                  <UsersIcon className="h-6 w-6 text-blue-600" />
-                </div>
-                <div>
-                  <h2 className="text-xl font-bold text-gray-900 tracking-tight">
-                    Gestión de Usuarios
-                  </h2>
-                  <p className="text-sm text-gray-500 font-medium">
-                    {isLoading
-                      ? "Cargando..."
-                      : `${users?.length || 0} usuario(s) registrado(s)`}
-                  </p>
-                </div>
+          <div className="space-y-5 p-4 md:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-lg font-semibold tracking-tight">
+                  Gestión de usuarios
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {isLoading
+                    ? "Cargando..."
+                    : `${users?.length || 0} usuario${users?.length === 1 ? "" : "s"} registrado${users?.length === 1 ? "" : "s"}`}
+                </p>
               </div>
-
-              <Button
-                onClick={() => {
-                  setSelectedUser(null);
-                  setIsDialogOpen(true);
-                }}
-                size="sm"
-                className="h-10 bg-blue-600 hover:bg-blue-700 text-white shadow-sm px-4 rounded-lg font-semibold w-full sm:w-auto"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Nuevo Usuario
+              <Button onClick={openCreate} size="sm" className="h-9 w-full sm:w-auto">
+                <Plus className="h-4 w-4" />
+                Nuevo usuario
               </Button>
             </div>
 
-            {/* Search Section */}
-            <div className="bg-white p-6 rounded-3xl border space-y-4">
-              <div className="space-y-2">
-                <Label className="text-xs font-bold text-gray-500 ml-1 uppercase tracking-widest">
-                  Buscar Usuario
-                </Label>
-                <div className="relative group max-w-md">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
-                  <Input
-                    placeholder="Buscar por nombre o email..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 h-11 bg-gray-50/50 border-gray-100 rounded-xl focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                  />
-                  {searchTerm && (
-                    <button
-                      onClick={() => setSearchTerm("")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
+            <div className="relative max-w-md">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por nombre o email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="h-9 pl-9"
+                aria-label="Buscar usuario"
+              />
+              {searchTerm ? (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label="Limpiar búsqueda"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              ) : null}
             </div>
 
-            {/* Content Section */}
             {isLoading ? (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {Array.from({ length: 8 }).map((_, index) => (
-                  <UserSkeleton key={index} />
-                ))}
-              </div>
+              <UserSkeleton />
             ) : filteredUsers && filteredUsers.length > 0 ? (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filteredUsers.map((user, index) => (
-                  <UserCard
-                    key={user.id}
-                    user={user}
-                    index={index}
+              <>
+                <div className="hidden md:block">
+                  <UserTable
+                    users={filteredUsers}
                     onEdit={handleEdit}
                     onDelete={handleDeleteClick}
                     onChangePassword={handleChangePassword}
                   />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200">
-                <div className="p-4 bg-gray-50 rounded-full w-fit mx-auto mb-4">
-                  <UsersIcon className="h-12 w-12 text-gray-300" />
                 </div>
-                <h3 className="text-xl font-bold text-gray-900">
-                  No se encontraron usuarios
-                </h3>
-                <p className="text-gray-500 max-w-xs mx-auto mt-2">
+                <div className="grid gap-4 md:hidden">
+                  {filteredUsers.map((user, index) => (
+                    <UserCard
+                      key={user.id}
+                      user={user}
+                      index={index}
+                      onEdit={handleEdit}
+                      onDelete={handleDeleteClick}
+                      onChangePassword={handleChangePassword}
+                    />
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="rounded-xl border border-dashed border-border py-16 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
+                  <UsersIcon className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <h3 className="text-sm font-medium">No se encontraron usuarios</h3>
+                <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">
                   {searchTerm
                     ? "No hay usuarios que coincidan con tu búsqueda."
                     : "Aún no hay usuarios registrados en el sistema."}
                 </p>
-                {searchTerm && (
+                {searchTerm ? (
                   <Button
                     variant="link"
                     onClick={() => setSearchTerm("")}
-                    className="mt-4 text-blue-600 font-bold"
+                    className="mt-2"
                   >
                     Limpiar búsqueda
+                  </Button>
+                ) : (
+                  <Button onClick={openCreate} size="sm" className="mt-4">
+                    <Plus className="h-4 w-4" />
+                    Nuevo usuario
                   </Button>
                 )}
               </div>

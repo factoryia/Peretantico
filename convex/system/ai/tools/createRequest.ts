@@ -4,7 +4,12 @@ import { anyApi } from "convex/server";
 
 import type { Id } from "../../../_generated/dataModel";
 import { buildRequestCompletionMessage } from "../requestCompletion";
-import { isDeterministicWorkflowEnabled, resolveRequestFlow } from "../../requestFlow";
+import {
+  getApplicableFieldIds,
+  isDeterministicWorkflowEnabled,
+  resolveBranchKey,
+  resolveRequestFlow,
+} from "../../requestFlow";
 
 export function buildCompletionThreadTitles(args: {
   contactId: string;
@@ -307,7 +312,6 @@ export const createRequest = createTool({
       workflowConfig: service.workflowConfig as Parameters<typeof resolveRequestFlow>[0]["workflowConfig"],
     });
     const allActiveFields = (service.fields || []).filter((f) => f.status !== false);
-    const requiredFields = allActiveFields.filter((f) => f.required === true);
     const fieldTypeById = new Map<string, string>();
     const fieldNameById = new Map<string, string>();
     for (const f of service.fields || []) {
@@ -330,6 +334,25 @@ export const createRequest = createTool({
         missingFields: [String(first?.name ?? "Campo")],
       };
     }
+
+    // Solo son obligatorios los campos de la rama activa: un servicio con ramas
+    // (p. ej. persona natural vs jurídica) no debe exigir documentos de la otra.
+    const workflowConfig = service.workflowConfig as Parameters<typeof resolveRequestFlow>[0]["workflowConfig"];
+    const providedCollectedData = Object.fromEntries(provided);
+    const activeBranchKey = deterministicEnabled
+      ? (flowState?.branchKey ??
+        resolveBranchKey({ workflowConfig, collectedData: providedCollectedData }))
+      : null;
+    const applicableFieldIds = new Set(
+      getApplicableFieldIds({
+        workflowConfig: deterministicEnabled ? workflowConfig : undefined,
+        fieldIds: allActiveFields.map((f) => String(f._id)),
+        branchKey: activeBranchKey,
+      })
+    );
+    const requiredFields = allActiveFields.filter(
+      (f) => f.required === true && applicableFieldIds.has(String(f._id))
+    );
 
     const missing = requiredFields
       .filter((f) => !hasMeaningfulValue(provided.get(String(f._id))))
@@ -444,10 +467,7 @@ export const createRequest = createTool({
         ? service.priorityHours
         : undefined;
 
-    // Generate applicationNumber before mutation so it can be passed and returned
-    const randomDigits = Math.floor(100000 + Math.random() * 900000);
-    const generatedApplicationNumber = `REQ-${randomDigits}`;
-
+    // El radicado lo asigna la mutación (numeración consecutiva desde 0001).
     const createdRequest = await ctx.runMutation(anyApi.requests.create, {
       applicantId,
       serviceId: args.serviceId as Id<"services">,
@@ -471,8 +491,6 @@ export const createRequest = createTool({
       prioritizedValue,
       estimatedApplicationHour,
       estimatedPrioritizedHour,
-      // Pass applicationNumber so mutation returns it in response
-      applicationNumber: generatedApplicationNumber,
     });
 
     const requestId = typeof createdRequest === 'object' && createdRequest !== null 
@@ -481,11 +499,11 @@ export const createRequest = createTool({
     
     const applicationNumberFromCreate = typeof createdRequest === 'object' && createdRequest !== null
       ? (createdRequest as { applicationNumber?: string }).applicationNumber
-      : generatedApplicationNumber;
+      : undefined;
 
     const request = await ctx.runQuery(anyApi.requests.get, { id: requestId });
-    
-    // Use applicationNumber from create mutation response, fallback to generated or query result
+
+    // Use applicationNumber from create mutation response, fallback to query result
     const applicationNumber = applicationNumberFromCreate || request?.applicationNumber;
 
     // NEW POLICY: No thread rotation. Just reset session state for clean context.

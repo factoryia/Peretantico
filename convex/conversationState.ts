@@ -1,6 +1,8 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { internal } from "./_generated/api";
+import { requireAdmin } from "./authz";
 
 type MediaType = "image" | "video" | "audio" | "document";
 export type ContactPipelineStage = "visitante" | "en_proceso" | "solicitud";
@@ -399,6 +401,75 @@ export const updateLastMessage = internalMutation({
       updatedAt: args.createdAt,
     });
     return { conversationId };
+  },
+});
+
+/**
+ * Borra por completo una conversación del inbox: el hilo, los mensajes, el
+ * estado del bot y la pausa de handoff. No toca el perfil del cliente ni sus
+ * solicitudes.
+ */
+export const deleteConversationForContact = mutation({
+  args: { contactId: v.string() },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx, "eliminar conversaciones");
+
+    const contactId = args.contactId.trim();
+    if (!contactId) throw new ConvexError("Conversación no válida.");
+
+    // Un mismo contacto puede tener varias filas de conversación (hilos).
+    const conversations = await ctx.db
+      .query("conversations")
+      .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+      .collect();
+    for (const conversation of conversations) {
+      await ctx.db.delete(conversation._id);
+    }
+
+    const sessions = await ctx.db
+      .query("botSessions")
+      .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+      .collect();
+    for (const session of sessions) {
+      await ctx.db.delete(session._id);
+    }
+
+    const handoffs = await ctx.db
+      .query("ycloudHandoffs")
+      .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+      .collect();
+    for (const handoff of handoffs) {
+      await ctx.db.delete(handoff._id);
+    }
+
+    // Los mensajes pueden ser muchos: se borran por lotes en segundo plano.
+    await ctx.scheduler.runAfter(0, internal.conversationState.purgeContactMessages, {
+      contactId,
+    });
+
+    return { ok: true };
+  },
+});
+
+const MESSAGE_PURGE_BATCH = 200;
+
+export const purgeContactMessages = internalMutation({
+  args: { contactId: v.string() },
+  handler: async (ctx, args) => {
+    const rows = await ctx.db
+      .query("ycloudMessages")
+      .withIndex("by_contact", (q) => q.eq("contactId", args.contactId))
+      .take(MESSAGE_PURGE_BATCH);
+
+    for (const row of rows) {
+      await ctx.db.delete(row._id);
+    }
+
+    if (rows.length === MESSAGE_PURGE_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.conversationState.purgeContactMessages, {
+        contactId: args.contactId,
+      });
+    }
   },
 });
 

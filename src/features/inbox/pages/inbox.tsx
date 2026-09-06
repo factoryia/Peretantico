@@ -8,13 +8,11 @@ import { SidebarHeader } from "@/components/navigation/sidebar-header";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import {
-  AlertTriangle,
   ArrowLeft,
+  CircleArrowUp,
   MessageSquare,
   Search,
-  SlidersHorizontal,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -22,20 +20,28 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { ChatComposer } from "../components/chat-composer";
 import { ChatMessageList } from "../components/chat-message-list";
 import { ChatHeader } from "../components/chat-header";
+import type { ChatMessage } from "../components/chat-message-bubble";
+import {
+  ConversationItem,
+  contactTitle,
+  type ContactRow,
+} from "../components/conversation-item";
 import {
   useReadConversations,
-  STATE_FILTERS,
+  PIPELINE_FILTERS,
+  ATTENTION_FILTERS,
   isPipelineFilter,
   RESERVED_LABEL_NAMES,
   type ConversationFilterId,
 } from "../hooks/use-conversation-labels";
 import {
-  contactInitials,
-  formatListTime,
-  formatPhoneDisplay,
-} from "../utils/format";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { contactInitials, formatPhoneDisplay } from "../utils/format";
 import { InboxLabelsPanel } from "../components/inbox-labels-panel";
-import { labelChipClass, PIPELINE_STAGE_META } from "../utils/labels";
 
 /* ─── helpers ─────────────────────────────────────────────── */
 
@@ -49,141 +55,12 @@ function formatMessageTimeLong(ts: number) {
   });
 }
 
-type ContactRow = {
-  contactId: string;
-  customerName?: string | null;
-  displayName?: string | null;
-  resolvedName?: string | null;
-  labels?: string[];
-  pipelineStage?: "visitante" | "en_proceso" | "solicitud";
-  lastMessageAt: number;
-  lastMessage: string;
-  lastDirection: "INBOUND" | "OUTBOUND";
-  botMuted?: boolean;
-  needsHuman?: boolean;
-  escalationReason?: string | null;
-};
-
-function contactTitle(c: ContactRow) {
-  return c.resolvedName?.trim() || c.displayName?.trim() || c.customerName?.trim() || formatPhoneDisplay(c.contactId);
-}
-
 function matchesClientFilter(contact: ContactRow, filter: ConversationFilterId): boolean {
   if (filter === "all") return true;
   if (filter === "needsHuman") return contact.needsHuman === true;
   if (filter === "bot") return !contact.botMuted;
   if (filter === "agent") return contact.botMuted === true;
   return true;
-}
-
-/* ─── ContactItem ─────────────────────────────────────────── */
-
-function ContactItem({
-  contact,
-  isActive,
-  labelColorByName,
-  onClick,
-}: {
-  contact: ContactRow;
-  isActive: boolean;
-  labelColorByName: Map<string, string | null | undefined>;
-  onClick: () => void;
-}) {
-  const title = contactTitle(contact);
-  const isUnread = contact.lastDirection === "INBOUND";
-  const stage = contact.pipelineStage ? PIPELINE_STAGE_META[contact.pipelineStage] : null;
-  const labels = contact.labels ?? [];
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "group w-full max-w-full flex items-start gap-3 px-4 py-3.5 transition-all text-left overflow-hidden border-b border-[#f0f2f5]/80",
-        "hover:bg-[#f8f9fa]",
-        isActive ? "bg-primary/6 border-l-[3px] border-l-primary pl-[13px]" : "bg-white border-l-[3px] border-l-transparent"
-      )}
-    >
-      <Avatar className="h-12 w-12 shrink-0 ring-2 ring-white shadow-sm">
-        <AvatarFallback
-          className={cn(
-            "text-sm font-semibold",
-            isActive ? "bg-primary text-primary-foreground" : "bg-linear-to-br from-[#dfe5e7] to-[#c8d0d4] text-[#3b4a54]"
-          )}
-        >
-          {contactInitials(title)}
-        </AvatarFallback>
-      </Avatar>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <span
-            className={cn(
-              "min-w-0 flex-1 truncate text-[15px]",
-              isUnread && !isActive ? "font-bold text-[#111b21]" : "font-semibold text-[#111b21]"
-            )}
-          >
-            {title}
-          </span>
-          <span
-            className={cn(
-              "shrink-0 text-[11px] tabular-nums",
-              isUnread && !isActive ? "text-primary font-bold" : "text-[#667781]"
-            )}
-          >
-            {formatListTime(contact.lastMessageAt)}
-          </span>
-        </div>
-
-        <p className="mt-0.5 truncate text-[13px] text-[#667781]">{contact.lastMessage}</p>
-
-        <div className="mt-1.5 space-y-1">
-          <div className="flex flex-wrap items-center gap-1">
-            {stage ? (
-              <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", stage.className)}>
-                {stage.label}
-              </span>
-            ) : null}
-            {contact.needsHuman ? (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
-                <AlertTriangle className="h-2.5 w-2.5" />
-                Atención
-              </span>
-            ) : contact.botMuted ? (
-              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                Humano
-              </span>
-            ) : (
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                Bot
-              </span>
-            )}
-            {isUnread && !isActive ? (
-              <span className="ml-auto flex h-2 w-2 rounded-full bg-primary" />
-            ) : null}
-          </div>
-          {labels.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1">
-              {labels.slice(0, 3).map((label) => (
-                <span
-                  key={label}
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-[10px] font-medium",
-                    labelChipClass(label, labelColorByName.get(label))
-                  )}
-                >
-                  {label}
-                </span>
-              ))}
-              {labels.length > 3 ? (
-                <span className="text-[10px] text-[#8696a0]">+{labels.length - 3}</span>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </div>
-    </button>
-  );
 }
 
 /* ─── Sidebar ─────────────────────────────────────────────── */
@@ -204,6 +81,7 @@ function ConversationSidebar({
   onDeleteLabel,
   labelColorByName,
   onSelect,
+  onToggleLabel,
   totalCount,
 }: {
   contacts: ContactRow[];
@@ -225,103 +103,136 @@ function ConversationSidebar({
   }) => Promise<void>;
   onDeleteLabel: (id: Id<"inboxLabels">) => Promise<void>;
   onSelect: (id: string) => void;
+  onToggleLabel: (contactId: string, label: string) => void;
   totalCount: number;
 }) {
-  return (
-    <aside className="flex h-full w-full min-w-0 flex-col overflow-hidden border-r border-[#e9edef] bg-[#f8f9fa] md:w-[400px] md:shrink-0">
-      <div className="shrink-0 border-b border-[#e9edef] bg-white px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-sm font-semibold text-[#111b21]">Bandeja de entrada</p>
-            <p className="text-[11px] text-[#667781]">
-              {totalCount} conversación{totalCount === 1 ? "" : "es"} · historial guardado
-            </p>
-          </div>
-          <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/10">
-            WhatsApp
-          </Badge>
-        </div>
-      </div>
+  const extraFilter = ATTENTION_FILTERS.find((filter) => filter.id === activeStateFilter);
 
-      <div className="shrink-0 bg-white px-3 py-2.5">
-        <div className="relative flex items-center rounded-xl border border-[#e9edef] bg-[#f0f2f5]/80 shadow-inner">
-          <Search className="absolute left-3 h-4 w-4 text-[#54656f]" />
+  return (
+    <aside className="flex h-full w-full min-w-0 flex-col overflow-hidden border-r border-border bg-background md:w-[360px] md:shrink-0">
+      <div className="shrink-0 space-y-2.5 border-b border-border px-3 py-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Buscar por nombre, teléfono o etiqueta"
-            className="h-10 border-0 bg-transparent pl-9 text-sm shadow-none focus-visible:ring-0 placeholder:text-[#8696a0]"
+            placeholder="Buscar conversación"
+            className="h-9 rounded-lg bg-muted/50 pl-9 text-sm shadow-none"
           />
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] tabular-nums text-muted-foreground">
+            {totalCount}
+          </span>
         </div>
-      </div>
 
-      <div className="shrink-0 border-b border-[#e9edef] bg-white px-3 pb-3 space-y-2.5">
-        <div>
-          <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#8696a0]">
-            <SlidersHorizontal className="h-3 w-3" />
-            Estados
-          </div>
-          <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {STATE_FILTERS.map((chip) => (
+        <div className="flex gap-1">
+          {PIPELINE_FILTERS.map((chip) => {
+            const shortLabel =
+              chip.id === "visitante"
+                ? "Visitante"
+                : chip.id === "solicitud"
+                  ? "Solicitud"
+                  : chip.label;
+            const isActive = extraFilter == null && activeStateFilter === chip.id;
+            return (
               <button
                 key={chip.id}
                 type="button"
                 onClick={() => onStateFilterChange(chip.id)}
                 className={cn(
-                  "shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-                  activeStateFilter === chip.id
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-[#f0f2f5] text-[#54656f] hover:bg-[#e9edef]"
+                  "min-w-0 flex-1 truncate rounded-lg px-1.5 py-1 text-xs font-medium transition-colors",
+                  isActive
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
-                {chip.label}
+                {shortLabel}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
 
-        <InboxLabelsPanel
-          labels={catalogLabels}
-          activeLabelFilter={activeLabelFilter}
-          totalConversations={totalCount}
-          onSelectLabel={onLabelFilterChange}
-          onCreateLabel={onCreateLabel}
-          onUpdateLabel={onUpdateLabel}
-          onDeleteLabel={onDeleteLabel}
-        />
+        <div className="flex items-center gap-1.5">
+          <div className="min-w-0 flex-1">
+            <InboxLabelsPanel
+              labels={catalogLabels}
+              activeLabelFilter={activeLabelFilter}
+              totalConversations={totalCount}
+              onSelectLabel={onLabelFilterChange}
+              onCreateLabel={onCreateLabel}
+              onUpdateLabel={onUpdateLabel}
+              onDeleteLabel={onDeleteLabel}
+            />
+          </div>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={cn(
+                  "h-8 rounded-lg px-2.5 text-xs font-medium",
+                  extraFilter && "border-primary/30 bg-primary/5 text-primary"
+                )}
+              >
+                {extraFilter?.label ?? "Más filtros"}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {extraFilter ? (
+                <DropdownMenuItem onClick={() => onStateFilterChange("all")}>
+                  Ver todas
+                </DropdownMenuItem>
+              ) : null}
+              {ATTENTION_FILTERS.map((filter) => (
+                <DropdownMenuItem
+                  key={filter.id}
+                  onClick={() => onStateFilterChange(filter.id)}
+                >
+                  {filter.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 bg-white">
+      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-background [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {isLoading ? (
-          <div className="space-y-0">
-            {Array.from({ length: 7 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-3 px-4 py-3.5 animate-pulse border-b border-[#f0f2f5]">
-                <div className="h-12 w-12 rounded-full bg-[#e9edef]" />
-                <div className="flex-1 min-w-0 space-y-2">
-                  <div className="h-3 w-2/3 rounded bg-[#e9edef]" />
-                  <div className="h-2.5 w-full rounded bg-[#f0f2f5]" />
+          <div>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div
+                key={i}
+                className="flex items-center gap-3 border-b border-border/70 px-3 py-3 animate-pulse"
+              >
+                <div className="h-9 w-9 rounded-full bg-muted" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="h-3 w-2/3 rounded bg-muted" />
+                  <div className="h-2.5 w-full rounded bg-muted/70" />
                 </div>
               </div>
             ))}
           </div>
         ) : contacts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center px-6">
-            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#f0f2f5]">
-              <MessageSquare className="h-8 w-8 text-[#c4ccd0]" strokeWidth={1.2} />
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
+              <MessageSquare className="h-5 w-5 text-muted-foreground" />
             </div>
-            <p className="text-sm font-semibold text-[#54656f]">Sin conversaciones</p>
-            <p className="mt-1 text-xs text-[#8696a0] max-w-[220px] leading-relaxed">
-              Los mensajes de WhatsApp se guardan aquí aunque el cliente no complete una solicitud.
+            <p className="text-sm font-medium text-foreground">Sin conversaciones</p>
+            <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-muted-foreground">
+              Los mensajes de WhatsApp aparecen aquí aunque el cliente no complete una solicitud.
             </p>
           </div>
         ) : (
           contacts.map((c) => (
-            <ContactItem
+            <ConversationItem
               key={c.contactId}
               contact={c}
               isActive={c.contactId === selectedContactId}
               labelColorByName={labelColorByName}
+              catalogLabels={catalogLabels}
               onClick={() => onSelect(c.contactId)}
+              onToggleLabel={(label) => onToggleLabel(c.contactId, label)}
             />
           ))
         )}
@@ -341,6 +252,7 @@ function ChatArea({
   catalogLabels,
   onAddLabel,
   onSend,
+  onConversationDeleted,
 }: {
   selectedContactId: string | null;
   activeContact: ContactRow | null;
@@ -354,23 +266,31 @@ function ChatArea({
     mediaStorageId?: Id<"_storage">;
     mediaType?: "image" | "audio" | "document";
     filename?: string;
+    replyToMessageId?: Id<"ycloudMessages">;
   }) => Promise<void>;
+  onConversationDeleted: () => void;
 }) {
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const reactToMessage = useMutation(api.ycloudState.reactToMessage);
   const messages = useQuery(
     api.ycloudState.listMessagesByContact,
     selectedContactId ? { contactId: selectedContactId, limit: 300 } : "skip"
   );
 
+  useEffect(() => {
+    setReplyTo(null);
+  }, [selectedContactId]);
+
   if (!selectedContactId || !activeContact) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center bg-linear-to-b from-[#f0f2f5] to-[#e7ebee] gap-5">
-        <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-white shadow-md ring-1 ring-black/5">
-          <img src="/logo.png" alt="Peretantico" className="h-16 w-16 object-contain" />
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-muted/30">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-border bg-background">
+          <img src="/logo.png" alt="Peretantico" className="h-10 w-10 object-contain" />
         </div>
         <div className="max-w-sm text-center">
-          <p className="text-2xl font-semibold tracking-tight text-[#111b21]">Peretántico</p>
-          <p className="mt-2 text-sm leading-relaxed text-[#667781]">
-            Gestiona conversaciones de WhatsApp, guarda nombres de clientes, aplica etiquetas y revisa el historial completo.
+          <p className="text-lg font-semibold tracking-tight">Selecciona una conversación</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            Revisa el historial, asigna etiquetas y responde desde aquí.
           </p>
         </div>
       </div>
@@ -380,7 +300,7 @@ function ChatArea({
   const title = contactTitle(activeContact);
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col bg-[#f0f2f5]">
+    <div className="flex min-h-0 flex-1 flex-col bg-background">
       <ChatHeader
         contactId={selectedContactId}
         title={title}
@@ -394,22 +314,41 @@ function ChatArea({
         botMutedUntil={botMutedUntil}
         onToggleBot={onToggleBot}
         onAddLabel={onAddLabel}
+        onDeleted={onConversationDeleted}
       />
 
       {activeContact.needsHuman ? (
-        <div className="flex items-start gap-2 border-b border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="min-w-0">
-            <p className="font-semibold">Requiere atención humana</p>
-            <p className="text-[13px] text-red-600">
-              {activeContact.escalationReason ?? "El bot no pudo continuar el flujo."} Reactiva el bot cuando termines.
+        <div className="flex items-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5">
+          <CircleArrowUp className="h-4 w-4 shrink-0 text-amber-700" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-amber-800">Conversación escalada</p>
+            <p className="truncate text-xs text-amber-700/80">
+              {activeContact.escalationReason ?? "El bot no pudo continuar. Usa Reactivar bot cuando termines."}
             </p>
           </div>
         </div>
       ) : null}
 
-      <ChatMessageList messages={messages ?? []} />
-      <ChatComposer contactId={selectedContactId} onSend={onSend} />
+      <ChatMessageList
+        messages={(messages ?? []) as ChatMessage[]}
+        onReply={(message) => setReplyTo(message)}
+        onReact={(message, emoji) => {
+          void reactToMessage({
+            messageId: message._id as Id<"ycloudMessages">,
+            emoji,
+          });
+        }}
+      />
+      <ChatComposer
+        contactId={selectedContactId}
+        replyTo={
+          replyTo
+            ? { id: replyTo._id, content: replyTo.content || "Mensaje" }
+            : null
+        }
+        onClearReply={() => setReplyTo(null)}
+        onSend={onSend}
+      />
     </div>
   );
 }
@@ -428,6 +367,7 @@ export function InboxPage() {
   const addInboxLabel = useMutation(api.conversationState.addInboxLabel);
   const updateInboxLabel = useMutation(api.conversationState.updateInboxLabel);
   const deleteInboxLabel = useMutation(api.conversationState.deleteInboxLabel);
+  const updateContactInbox = useMutation(api.conversationState.updateContactInbox);
   const catalogLabels = useQuery(api.conversationState.listInboxLabels) ?? [];
 
   const labelColorByName = useMemo(() => {
@@ -534,11 +474,28 @@ export function InboxPage() {
     return ok;
   }
 
+  async function handleToggleLabel(contactId: string, label: string) {
+    const contact =
+      filteredContacts.find((row) => row.contactId === contactId) ??
+      ((contacts ?? []) as ContactRow[]).find((row) => row.contactId === contactId);
+    const current = contact?.labels ?? [];
+    const next = current.includes(label)
+      ? current.filter((item) => item !== label)
+      : [...current, label];
+    try {
+      await updateContactInbox({ contactId, labels: next });
+      toast.success(next.includes(label) ? `Etiqueta "${label}" asignada` : `Etiqueta "${label}" quitada`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo actualizar la etiqueta");
+    }
+  }
+
   async function handleSend(args: {
     content?: string;
     mediaStorageId?: Id<"_storage">;
     mediaType?: "image" | "audio" | "document";
     filename?: string;
+    replyToMessageId?: Id<"ycloudMessages">;
   }) {
     if (!selectedContactId) return;
     try {
@@ -548,6 +505,7 @@ export function InboxPage() {
         mediaStorageId: args.mediaStorageId,
         mediaType: args.mediaType,
         filename: args.filename,
+        replyToMessageId: args.replyToMessageId,
       });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No se pudo enviar el mensaje.");
@@ -590,6 +548,7 @@ export function InboxPage() {
         setSelectedContactId(id);
         if (isMobile) setShowChat(true);
       }}
+      onToggleLabel={handleToggleLabel}
       totalCount={(contacts ?? []).length}
     />
   );
@@ -604,6 +563,7 @@ export function InboxPage() {
       catalogLabels={catalogLabels}
       onAddLabel={handleAddLabel}
       onSend={handleSend}
+      onConversationDeleted={() => setSelectedContactId(null)}
     />
   );
 
@@ -616,23 +576,23 @@ export function InboxPage() {
             sidebar
           ) : (
             <div className="flex flex-1 min-h-0 flex-col">
-              <div className="flex h-[56px] shrink-0 items-center gap-2 border-b border-[#e9edef] bg-white px-2">
+              <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-2">
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-9 w-9 text-[#54656f]"
+                  className="h-9 w-9 text-muted-foreground"
                   onClick={() => setShowChat(false)}
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </Button>
                 {activeContact ? (
                   <>
-                    <Avatar className="h-9 w-9">
-                      <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">
                         {contactInitials(contactTitle(activeContact))}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="truncate text-sm font-semibold text-[#111b21]">
+                    <span className="truncate text-sm font-medium">
                       {contactTitle(activeContact)}
                     </span>
                   </>
@@ -649,7 +609,7 @@ export function InboxPage() {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <SidebarHeader title="Conversaciones" />
-      <div className="flex flex-1 min-h-0 overflow-hidden rounded-t-xl border-t border-[#e9edef] shadow-sm">
+      <div className="flex min-h-0 flex-1 overflow-hidden border-t border-border">
         {sidebar}
         {chat}
       </div>

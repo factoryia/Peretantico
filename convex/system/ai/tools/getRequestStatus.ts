@@ -2,18 +2,7 @@ import { createTool } from "@convex-dev/agent";
 import { jsonSchema } from "ai";
 import { anyApi } from "convex/server";
 
-function normalizeApplicationNumber(raw: string): string {
-  const t = (raw ?? "").trim();
-  if (!t) return "";
-
-  const m = t.match(/req\s*[-–—]?\s*(\d{4,})/i);
-  if (m?.[1]) return `REQ-${m[1]}`;
-
-  const digits = t.replace(/[^\d]/g, "");
-  if (digits.length >= 4) return `REQ-${digits}`;
-
-  return t.toUpperCase();
-}
+import { buildApplicationNumberCandidates } from "../../../requests.helpers";
 
 function normalizePhoneDigits(raw: string): string {
   return (raw ?? "").replace(/[^\d]/g, "");
@@ -37,7 +26,7 @@ function phoneMatches(aRaw: string, bRaw: string): boolean {
 
 export const getRequestStatus = createTool({
   description:
-    "Obtiene el estado actual de una solicitud por número REQ-XXXXXX y si ya tiene repartidor asignado",
+    "Obtiene el estado actual de una solicitud por su número de radicado (ej. 0001) y si ya tiene repartidor asignado",
   args: jsonSchema<{
     applicationNumber: string;
     contactId?: string;
@@ -53,25 +42,29 @@ export const getRequestStatus = createTool({
     additionalProperties: false,
   }),
   handler: async (ctx, args) => {
-    const applicationNumber = normalizeApplicationNumber(args.applicationNumber);
-    if (!applicationNumber) {
+    const candidates = buildApplicationNumberCandidates(args.applicationNumber);
+    if (candidates.length === 0) {
       return { found: false, reason: "missing_application_number" };
     }
 
-    const req = (await ctx.runQuery(anyApi.requests.getByApplicationNumber, {
-      applicationNumber,
-    })) as
-      | {
-          applicationNumber: string;
-          requestStatus?: string;
-          entryDate?: number;
-          applicant?: { phoneNumber?: string; fullName?: string } | null;
-          service?: { name?: string } | null;
-          distributor?: { title?: string; phoneNumber?: string } | null;
-          observations?: string | null;
-          paymentStatus?: string | null;
-        }
-      | null;
+    type RequestRow = {
+      applicationNumber: string;
+      requestStatus?: string;
+      entryDate?: number;
+      applicant?: { phoneNumber?: string; fullName?: string } | null;
+      service?: { name?: string } | null;
+      distributor?: { title?: string; phoneNumber?: string } | null;
+      observations?: string | null;
+      paymentStatus?: string | null;
+    };
+
+    let req: RequestRow | null = null;
+    for (const candidate of candidates) {
+      req = (await ctx.runQuery(anyApi.requests.getByApplicationNumber, {
+        applicationNumber: candidate,
+      })) as RequestRow | null;
+      if (req) break;
+    }
 
     if (!req) return { found: false, reason: "not_found" };
 

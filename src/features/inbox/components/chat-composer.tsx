@@ -10,7 +10,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Paperclip, Send, Smile } from "lucide-react";
+import { Paperclip, Send, Smile, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -33,15 +33,24 @@ function detectMediaType(file: File): "image" | "audio" | "document" | null {
 interface ChatComposerProps {
   contactId: string | null;
   disabled?: boolean;
+  replyTo?: { id: string; content: string } | null;
+  onClearReply?: () => void;
   onSend: (args: {
     content?: string;
     mediaStorageId?: Id<"_storage">;
     mediaType?: "image" | "audio" | "document";
     filename?: string;
+    replyToMessageId?: Id<"ycloudMessages">;
   }) => Promise<void>;
 }
 
-export function ChatComposer({ contactId, disabled, onSend }: ChatComposerProps) {
+export function ChatComposer({
+  contactId,
+  disabled,
+  replyTo,
+  onClearReply,
+  onSend,
+}: ChatComposerProps) {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -67,8 +76,12 @@ export function ChatComposer({ contactId, disabled, onSend }: ChatComposerProps)
     if (!content || !contactId) return;
     try {
       setSending(true);
-      await onSend({ content });
+      await onSend({
+        content,
+        replyToMessageId: replyTo?.id as Id<"ycloudMessages"> | undefined,
+      });
       setMessage("");
+      onClearReply?.();
     } finally {
       setSending(false);
     }
@@ -93,8 +106,10 @@ export function ChatComposer({ contactId, disabled, onSend }: ChatComposerProps)
         mediaStorageId: storageId,
         mediaType,
         filename: mediaType === "document" ? file.name : undefined,
+        replyToMessageId: replyTo?.id as Id<"ycloudMessages"> | undefined,
       });
       setMessage("");
+      onClearReply?.();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "No se pudo enviar el archivo.");
     } finally {
@@ -104,7 +119,26 @@ export function ChatComposer({ contactId, disabled, onSend }: ChatComposerProps)
   }
 
   return (
-    <div className="shrink-0 flex items-end gap-2 bg-[#f0f2f5] px-3 py-2.5 md:px-4">
+    <div className="shrink-0 border-t border-border bg-background px-3 py-3 md:px-4">
+      {replyTo ? (
+        <div className="mb-2 flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-medium text-primary">Respondiendo</p>
+            <p className="truncate text-xs text-muted-foreground">{replyTo.content || "Mensaje"}</p>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-muted-foreground"
+            onClick={onClearReply}
+            aria-label="Cancelar respuesta"
+          >
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      ) : null}
+    <div className="flex items-end gap-2">
       <input
         ref={fileInputRef}
         type="file"
@@ -122,14 +156,14 @@ export function ChatComposer({ contactId, disabled, onSend }: ChatComposerProps)
               variant="ghost"
               size="icon"
               disabled={!canSend}
-              className="h-10 w-10 text-[#54656f] hover:bg-[#e9edef] hover:text-[#111b21]"
+              className="h-9 w-9 text-muted-foreground"
               aria-label="Emojis"
             >
               <Smile className="h-5 w-5" />
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-72 p-3" align="start" side="top">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#8696a0]">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">
               Emojis
             </p>
             <div className="grid grid-cols-8 gap-0.5">
@@ -137,7 +171,7 @@ export function ChatComposer({ contactId, disabled, onSend }: ChatComposerProps)
                 <button
                   key={emoji}
                   type="button"
-                  className="rounded p-1.5 text-xl hover:bg-[#f0f2f5]"
+                  className="rounded-md p-1.5 text-xl hover:bg-muted"
                   onClick={() => {
                     setMessage((prev) => prev + emoji);
                     setEmojiOpen(false);
@@ -155,7 +189,7 @@ export function ChatComposer({ contactId, disabled, onSend }: ChatComposerProps)
           variant="ghost"
           size="icon"
           disabled={!canSend}
-          className="h-10 w-10 text-[#54656f] hover:bg-[#e9edef] hover:text-[#111b21]"
+          className="h-9 w-9 text-muted-foreground"
           aria-label="Adjuntar archivo"
           onClick={() => fileInputRef.current?.click()}
         >
@@ -164,7 +198,7 @@ export function ChatComposer({ contactId, disabled, onSend }: ChatComposerProps)
       </div>
 
       {/* Text input */}
-      <div className="flex flex-1 min-w-0 items-end rounded-lg bg-white shadow-sm">
+      <div className="flex min-w-0 flex-1 items-end rounded-lg border border-input bg-muted/40">
         <textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
@@ -172,8 +206,8 @@ export function ChatComposer({ contactId, disabled, onSend }: ChatComposerProps)
           disabled={!canSend}
           rows={1}
           className={cn(
-            "flex-1 min-h-[42px] max-h-36 resize-none rounded-lg bg-transparent px-4 py-2.5 text-sm text-[#111b21]",
-            "placeholder:text-[#8696a0] focus:outline-none focus:ring-0",
+            "min-h-10 max-h-36 flex-1 resize-none rounded-lg bg-transparent px-3 py-2.5 text-sm",
+            "placeholder:text-muted-foreground focus:outline-none focus:ring-0",
             "disabled:cursor-not-allowed disabled:opacity-60"
           )}
           onKeyDown={(e) => {
@@ -192,14 +226,13 @@ export function ChatComposer({ contactId, disabled, onSend }: ChatComposerProps)
         onClick={() => void handleSendText()}
         disabled={!canSend || !message.trim()}
         className={cn(
-          "h-10 w-10 shrink-0 rounded-full transition-all",
-          canSend && message.trim()
-            ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
-            : "bg-[#e9edef] text-[#8696a0]"
+          "h-9 w-9 shrink-0 rounded-lg transition-colors",
+          !(canSend && message.trim()) && "bg-muted text-muted-foreground hover:bg-muted"
         )}
       >
         <Send className="h-4 w-4" />
       </Button>
+    </div>
     </div>
   );
 }

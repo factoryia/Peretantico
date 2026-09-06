@@ -21,6 +21,17 @@ export const STATE_FILTERS: Array<{ id: ConversationFilterId; label: string }> =
   { id: "agent", label: "Atención humana" },
 ];
 
+export const PIPELINE_FILTERS = STATE_FILTERS.filter((filter) =>
+  filter.id === "all" ||
+  filter.id === "visitante" ||
+  filter.id === "en_proceso" ||
+  filter.id === "solicitud"
+);
+
+export const ATTENTION_FILTERS = STATE_FILTERS.filter((filter) =>
+  filter.id === "needsHuman" || filter.id === "bot" || filter.id === "agent"
+);
+
 /** @deprecated Use STATE_FILTERS */
 export const BUILTIN_FILTERS = STATE_FILTERS;
 

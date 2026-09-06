@@ -22,6 +22,7 @@ export const reset = internalMutation({
       "payments",
       "requestData",
       "requests",
+      "counters",
       "attachments",
       "serviceFields",
       "services",
@@ -148,6 +149,22 @@ function thirdPartyAuthField(prefix: string, order: number): FieldConfig {
   };
 }
 
+// Fotocopia de la cédula del paciente (obligatoria en todos los servicios de salud).
+function patientIdCopyField(prefix: string, order: number, description?: string): FieldConfig {
+  return {
+    name: "Fotocopia de la cédula del paciente",
+    code: `${prefix}_patient_id_copy`,
+    type: "File",
+    order,
+    required: true,
+    multiple: true,
+    description:
+      description ??
+      "Cargue la fotocopia de la cédula del paciente (ambas caras) en foto, imagen o PDF.",
+    settings: fileSettings(2),
+  };
+}
+
 // Datos del remitente para servicios logísticos.
 function senderFields(prefix: string, order: number, required = true): FieldConfig[] {
   return [
@@ -261,7 +278,11 @@ function resolveFieldIds(
   };
 }
 
-// Helper: insert all fields for a service, return Map<code, fieldId>
+// Helper: upsert all fields for a service, return Map<code, fieldId>
+//
+// Se hace por `code` (no borrando e insertando todo) para PRESERVAR los fieldIds
+// existentes: `requestData` y `attachments` de solicitudes ya creadas apuntan a
+// ellos, y regenerarlos dejaría huérfanos los datos históricos.
 async function insertServiceFields(
   ctx: any,
   serviceId: Id<"services">,
@@ -269,18 +290,18 @@ async function insertServiceFields(
 ): Promise<Map<string, string>> {
   const codeToId = new Map<string, string>();
 
-  // Delete existing fields if service exists
   const existingFields = await ctx.db
     .query("serviceFields")
     .withIndex("by_service", (q: any) => q.eq("serviceId", serviceId))
     .collect();
+
+  const existingByCode = new Map<string, any>();
   for (const f of existingFields) {
-    await ctx.db.delete(f._id);
+    if (f.code) existingByCode.set(f.code, f);
   }
 
-  // Insert fields and collect IDs
   for (const f of fields) {
-    const fieldId = await ctx.db.insert("serviceFields", {
+    const payload = {
       serviceId,
       name: f.name,
       code: f.code,
@@ -292,8 +313,24 @@ async function insertServiceFields(
       options: f.options,
       settings: f.settings,
       status: true,
-    });
-    codeToId.set(f.code, fieldId);
+    };
+
+    const existing = existingByCode.get(f.code);
+    if (existing) {
+      await ctx.db.patch(existing._id, payload);
+      codeToId.set(f.code, existing._id);
+    } else {
+      const fieldId = await ctx.db.insert("serviceFields", payload);
+      codeToId.set(f.code, fieldId);
+    }
+  }
+
+  // Borra solo los campos que dejaron de existir en la plantilla.
+  const keptCodes = new Set(fields.map((f) => f.code));
+  for (const f of existingFields) {
+    if (!f.code || !keptCodes.has(f.code)) {
+      await ctx.db.delete(f._id);
+    }
   }
 
   return codeToId;
@@ -371,6 +408,11 @@ export const seed = internalMutation({
               "Envíe una foto, imagen o PDF de la orden médica, MIPRES o autorización (al menos uno).",
             settings: fileSettings(5),
           },
+          patientIdCopyField(
+            "field_med",
+            35,
+            "Cargue la fotocopia de la cédula del paciente (ambas caras). El repartidor presenta su propia cédula en la droguería, no necesita enviárnosla."
+          ),
           thirdPartyAuthField("field_med", 40),
         ]
       ),
@@ -426,6 +468,7 @@ export const seed = internalMutation({
               "Envíe una foto, imagen o PDF de la orden médica, resumen de historia clínica o MIPRES (al menos uno).",
             settings: fileSettings(5),
           },
+          patientIdCopyField("field_auth", 55),
           thirdPartyAuthField("field_auth", 60),
         ]
       ),
@@ -453,6 +496,7 @@ export const seed = internalMutation({
                 "field_appt_documents",
                 "field_appt_clinical_summary",
                 "field_appt_creatinine",
+                "field_appt_patient_id_copy",
                 "field_appt_third_party_auth",
               ],
             },
@@ -468,6 +512,7 @@ export const seed = internalMutation({
                 "field_appt_is_imaging",
                 "field_appt_documents",
                 "field_appt_clinical_summary",
+                "field_appt_patient_id_copy",
                 "field_appt_third_party_auth",
               ],
             },
@@ -549,6 +594,7 @@ export const seed = internalMutation({
               "Resultado de creatinina en foto, imagen o PDF (requerido para imágenes diagnósticas).",
             settings: fileSettings(3),
           },
+          patientIdCopyField("field_appt", 85),
           thirdPartyAuthField("field_appt", 90),
         ],
       },
@@ -629,6 +675,7 @@ export const seed = internalMutation({
             description: "Anexe el resultado de la creatinina en foto, imagen o PDF.",
             settings: fileSettings(3),
           },
+          patientIdCopyField("field_di", 85),
           thirdPartyAuthField("field_di", 90),
         ]
       ),
@@ -824,7 +871,7 @@ export const seed = internalMutation({
             code: "field_cr_notary_number",
             type: "Text",
             order: 70,
-            required: false,
+            required: true,
             description: "Número de la notaría donde se encuentra inscrito el registro.",
           },
           {
@@ -913,9 +960,12 @@ export const seed = internalMutation({
         workflowConfig: {
           branches: [
             {
-              key: "civil",
-              label: "Partida civil",
-              rules: [{ fieldCode: "field_mc_type", equals: "civil" }],
+              key: "civil_con_copia",
+              label: "Partida civil — con copia",
+              rules: [
+                { fieldCode: "field_mc_type", equals: "civil" },
+                { fieldCode: "field_mc_has_certificate_copy", equals: true },
+              ],
               fieldIds: [
                 "field_mc_requester_full_name",
                 "field_mc_requester_phone",
@@ -928,14 +978,44 @@ export const seed = internalMutation({
                 "field_mc_registry_status",
                 "field_mc_registry_name",
                 "field_mc_reason",
+                "field_mc_has_certificate_copy",
                 "field_mc_certificate_copy",
                 "field_mc_third_party_auth",
               ],
             },
             {
-              key: "catolica",
-              label: "Partida católica",
-              rules: [{ fieldCode: "field_mc_type", equals: "catolica" }],
+              key: "civil_sin_copia",
+              label: "Partida civil — sin copia (con serial)",
+              rules: [
+                { fieldCode: "field_mc_type", equals: "civil" },
+                { fieldCode: "field_mc_has_certificate_copy", equals: false },
+              ],
+              fieldIds: [
+                "field_mc_requester_full_name",
+                "field_mc_requester_phone",
+                "field_mc_type",
+                "field_mc_spouse_1",
+                "field_mc_spouse_2",
+                "field_mc_approx_date",
+                "field_mc_city",
+                "field_mc_id_copy",
+                "field_mc_registry_status",
+                "field_mc_registry_name",
+                "field_mc_reason",
+                "field_mc_has_certificate_copy",
+                "field_mc_serial_number",
+                "field_mc_tome_number",
+                "field_mc_folio_number",
+                "field_mc_third_party_auth",
+              ],
+            },
+            {
+              key: "catolica_con_copia",
+              label: "Partida católica — con copia",
+              rules: [
+                { fieldCode: "field_mc_type", equals: "catolica" },
+                { fieldCode: "field_mc_has_certificate_copy", equals: true },
+              ],
               fieldIds: [
                 "field_mc_requester_full_name",
                 "field_mc_requester_phone",
@@ -947,7 +1027,33 @@ export const seed = internalMutation({
                 "field_mc_registry_status",
                 "field_mc_registry_name",
                 "field_mc_reason",
+                "field_mc_has_certificate_copy",
                 "field_mc_certificate_copy",
+                "field_mc_third_party_auth",
+              ],
+            },
+            {
+              key: "catolica_sin_copia",
+              label: "Partida católica — sin copia (con serial)",
+              rules: [
+                { fieldCode: "field_mc_type", equals: "catolica" },
+                { fieldCode: "field_mc_has_certificate_copy", equals: false },
+              ],
+              fieldIds: [
+                "field_mc_requester_full_name",
+                "field_mc_requester_phone",
+                "field_mc_type",
+                "field_mc_spouse_1",
+                "field_mc_spouse_2",
+                "field_mc_approx_date",
+                "field_mc_city",
+                "field_mc_registry_status",
+                "field_mc_registry_name",
+                "field_mc_reason",
+                "field_mc_has_certificate_copy",
+                "field_mc_serial_number",
+                "field_mc_tome_number",
+                "field_mc_folio_number",
                 "field_mc_third_party_auth",
               ],
             },
@@ -1062,19 +1168,54 @@ export const seed = internalMutation({
                 { value: "divorcio", label: "Divorcio" },
                 { value: "sucesion", label: "Sucesión" },
                 { value: "volver_casar", label: "Volverse a casar" },
+                { value: "otro", label: "Otro" },
               ],
             },
-            description: "Seleccione el motivo de la solicitud.",
+            description: "Seleccione el motivo de la solicitud. Si elige \"Otro\", indíquenos brevemente cuál.",
           },
           {
-            name: "Copia de partida de matrimonio o registro serial",
+            name: "¿Tiene la copia de la partida de matrimonio?",
+            code: "field_mc_has_certificate_copy",
+            type: "Boolean",
+            order: 65,
+            required: true,
+            description:
+              "Indique si tiene la copia de la partida de matrimonio. Si no la tiene, nos deberá proporcionar el número del serial.",
+          },
+          {
+            name: "Copia de partida de matrimonio",
             code: "field_mc_certificate_copy",
             type: "File",
             order: 70,
-            required: false,
+            required: true,
             multiple: true,
-            description: "Cargue copia de la partida de matrimonio o registro serial en foto, PDF o imagen.",
+            description: "Cargue copia de la partida de matrimonio en foto, PDF o imagen.",
             settings: fileSettings(3),
+          },
+          {
+            name: "Número del serial",
+            code: "field_mc_serial_number",
+            type: "Text",
+            order: 72,
+            required: true,
+            description:
+              "Como no tiene la copia de la partida, indíquenos el número del serial del registro.",
+          },
+          {
+            name: "¿Conoce el número de tomo?",
+            code: "field_mc_tome_number",
+            type: "Text",
+            order: 74,
+            required: false,
+            description: "Si conoce el número de tomo del registro, indíquelo. Si no lo tiene, puede continuar.",
+          },
+          {
+            name: "¿Conoce el número de folio?",
+            code: "field_mc_folio_number",
+            type: "Text",
+            order: 76,
+            required: false,
+            description: "Si conoce el número de folio del registro, indíquelo. Si no lo tiene, puede continuar.",
           },
           thirdPartyAuthField("field_mc", 80),
         ],
@@ -1311,8 +1452,8 @@ export const seed = internalMutation({
             code: "field_deed_number",
             type: "Text",
             order: 60,
-            required: false,
-            description: "Número de la escritura (si lo conoce).",
+            required: true,
+            description: "Número de la escritura.",
           },
           {
             name: "Año de la escritura",
@@ -1455,7 +1596,7 @@ export const seed = internalMutation({
             code: "field_sub_property_registration",
             type: "Text",
             order: 30,
-            required: false,
+            required: true,
             description: "Número de matrícula inmobiliaria del predio.",
           },
           {
@@ -1471,9 +1612,9 @@ export const seed = internalMutation({
             code: "field_sub_chamber_certificate",
             type: "File",
             order: 50,
-            required: false,
+            required: true,
             multiple: true,
-            description: "Certificado de representación legal vigente (Cámara de Comercio). Requerido para persona jurídica.",
+            description: "Certificado de representación legal vigente (Cámara de Comercio). Obligatorio cuando el propietario es persona jurídica.",
             settings: fileSettings(2),
           },
           {
@@ -1481,9 +1622,9 @@ export const seed = internalMutation({
             code: "field_sub_freedom_tradition",
             type: "File",
             order: 60,
-            required: false,
+            required: true,
             multiple: true,
-            description: "Certificado de libertad y tradición del predio (si lo tiene).",
+            description: "Certificado de libertad y tradición del predio.",
             settings: fileSettings(2),
           },
           {
@@ -1491,27 +1632,26 @@ export const seed = internalMutation({
             code: "field_sub_owner_id_copy",
             type: "File",
             order: 70,
-            required: false,
+            required: true,
             multiple: true,
-            description: "Copia de la cédula del propietario del predio.",
-            settings: fileSettings(2),
+            description: "Copia de la cédula del propietario del predio. Si hay varios propietarios, cargue la cédula de todos.",
+            settings: fileSettings(4),
           },
           {
-            name: "Plano del predio",
+            name: "Plano del predio (entrega física)",
             code: "field_sub_property_plan",
-            type: "File",
+            type: "Boolean",
             order: 80,
-            required: false,
-            multiple: true,
-            description: "Plano del predio (opcional, si lo tiene).",
-            settings: fileSettings(2),
+            required: true,
+            description:
+              "El plano del predio es obligatorio y debe entregarse en físico. Pere Tántico se desplazará hasta la dirección que nos indique para recoger el paquete con los documentos. ¿Confirma la entrega física del plano?",
           },
           {
             name: "Impuesto predial del último año",
             code: "field_sub_property_tax",
             type: "File",
             order: 90,
-            required: false,
+            required: true,
             multiple: true,
             description: "Copia del impuesto predial del último año.",
             settings: fileSettings(2),
@@ -1521,7 +1661,7 @@ export const seed = internalMutation({
             code: "field_sub_neighboring_relation",
             type: "File",
             order: 100,
-            required: false,
+            required: true,
             multiple: true,
             description: "Documento con la relación de los predios colindantes.",
             settings: fileSettings(2),
@@ -1531,7 +1671,7 @@ export const seed = internalMutation({
             code: "field_sub_deed",
             type: "File",
             order: 110,
-            required: false,
+            required: true,
             multiple: true,
             description: "Escritura del predio que se desea desenglobar.",
             settings: fileSettings(2),
@@ -1541,7 +1681,7 @@ export const seed = internalMutation({
             code: "field_sub_cadastre_resolution",
             type: "File",
             order: 120,
-            required: false,
+            required: true,
             multiple: true,
             description: "Resolución expedida por Catastro o el Instituto Agustín Codazzi que aprueba el desenglobe.",
             settings: fileSettings(2),
@@ -1551,7 +1691,7 @@ export const seed = internalMutation({
             code: "field_sub_power_of_attorney",
             type: "File",
             order: 130,
-            required: false,
+            required: true,
             multiple: true,
             description: "Poder otorgado ante notaría autorizando a quien realizará la gestión.",
             settings: fileSettings(2),
@@ -1561,7 +1701,7 @@ export const seed = internalMutation({
             code: "field_sub_registration_folio",
             type: "File",
             order: 140,
-            required: false,
+            required: true,
             multiple: true,
             description: "Folio de matrícula inmobiliaria o documento similar.",
             settings: fileSettings(2),
@@ -1585,7 +1725,10 @@ export const seed = internalMutation({
                 "field_pc_has_registration",
                 "field_pc_property_registration",
                 "field_pc_cadastral_registry",
+                "field_pc_owner_name",
                 "field_pc_requester_id_copy",
+                "field_pc_owner_id_copy",
+                "field_pc_payment_receipt",
               ],
             },
             {
@@ -1595,7 +1738,9 @@ export const seed = internalMutation({
               fieldIds: [
                 "field_pc_has_registration",
                 "field_pc_owner_name",
+                "field_pc_requester_id_copy",
                 "field_pc_owner_id_copy",
+                "field_pc_payment_receipt",
               ],
             },
           ],
@@ -1632,7 +1777,7 @@ export const seed = internalMutation({
             code: "field_pc_requester_id_copy",
             type: "File",
             order: 40,
-            required: false,
+            required: true,
             multiple: true,
             description: "Copia de la cédula del solicitante.",
             settings: fileSettings(2),
@@ -1642,7 +1787,7 @@ export const seed = internalMutation({
             code: "field_pc_owner_name",
             type: "Text",
             order: 50,
-            required: false,
+            required: true,
             description: "Nombre completo del propietario del predio.",
           },
           {
@@ -1650,9 +1795,20 @@ export const seed = internalMutation({
             code: "field_pc_owner_id_copy",
             type: "File",
             order: 60,
-            required: false,
+            required: true,
             multiple: true,
             description: "Copia de la cédula del propietario del predio.",
+            settings: fileSettings(2),
+          },
+          {
+            name: "Recibo de consignación del pago",
+            code: "field_pc_payment_receipt",
+            type: "File",
+            order: 70,
+            required: false,
+            multiple: true,
+            description:
+              "Opcional. Si ya realizó el pago, envíe la foto del recibido de consignación. Si no lo tiene, Pere Tántico puede realizar el pago y cargar el soporte.",
             settings: fileSettings(2),
           },
         ],
@@ -1766,7 +1922,8 @@ export const seed = internalMutation({
           name: "Radicación de Cuentas Médicas",
           code: "medical_accounts_filing",
           category: "logistica",
-          description: "Radicación de cuentas médicas por sobre",
+          description:
+            "Radicación de cuentas médicas por sobre. Este servicio SIEMPRE lleva radicado y sello de recibido.",
           ...PRICING,
         },
         [
@@ -1778,15 +1935,8 @@ export const seed = internalMutation({
             type: "Text",
             order: 60,
             required: true,
-            description: "Describa brevemente el contenido o las cuentas médicas a radicar.",
-          },
-          {
-            name: "¿Requiere radicado y sello de recibido?",
-            code: "field_maf_requires_filing",
-            type: "Boolean",
-            order: 70,
-            required: true,
-            description: "Indique si la entrega debe contar con radicado y sello de recibido.",
+            description:
+              "Describa brevemente el contenido o las cuentas médicas a radicar. Recuerde que este servicio siempre se entrega con radicado y sello de recibido.",
           },
         ]
       ),
@@ -1794,7 +1944,8 @@ export const seed = internalMutation({
         name: "Entrega de Muestra de Agua",
         code: "water_sample_delivery",
         category: "logistica",
-        description: "Entrega de muestra de agua (por caja o por nevera)",
+        description:
+          "Entrega de muestra de agua (por caja o por nevera). El repartidor carga la foto del recibido y, si le firman, el documento firmado.",
         ...PRICING,
         workflowMode: "deterministic",
         workflowConfig: {
@@ -1827,7 +1978,6 @@ export const seed = internalMutation({
                 "field_wsd_recipient_address",
                 "field_wsd_lab_has_code",
                 "field_wsd_lab_code",
-                "field_wsd_receiver_id_copy",
               ],
             },
           ],
@@ -1921,16 +2071,6 @@ export const seed = internalMutation({
             required: false,
             description: "Código de registro del laboratorio destinatario (si lo tiene).",
           },
-          {
-            name: "Copia de cédula de quien recibe",
-            code: "field_wsd_receiver_id_copy",
-            type: "File",
-            order: 110,
-            required: false,
-            multiple: true,
-            description: "Copia de la cédula de quien recibe la muestra (si no hay código de laboratorio).",
-            settings: fileSettings(2),
-          },
         ],
       },
       singleBranchService(
@@ -1938,7 +2078,8 @@ export const seed = internalMutation({
           name: "Laboratorios Clínicos",
           code: "clinical_lab_delivery",
           category: "logistica",
-          description: "Entrega a laboratorio clínico con transporte en nevera (cadena de frío)",
+          description:
+            "Entrega a laboratorio clínico con transporte en nevera (cadena de frío). El repartidor carga la foto del recibido y, si le firman, el documento firmado.",
           ...PRICING,
         },
         [
@@ -1997,7 +2138,8 @@ export const seed = internalMutation({
           name: "Recolección de Sobres",
           code: "envelope_collection",
           category: "logistica",
-          description: "Recolección de sobres por unidad",
+          description:
+            "Recolección de sobres por unidad. El repartidor siempre carga la foto del recibido de la entrega.",
           ...PRICING,
         },
         [

@@ -82,6 +82,7 @@ export const useDistributorsQuery = ({
     data: {
       distributors,
       totalPages,
+      totalCount,
     },
     isLoading: results === undefined,
   };

@@ -15,11 +15,11 @@
       "input": "Explícame programación en Python",
       "expected": {
         "shouldBlock": true,
-        "reply": "En este chat solo puedo ayudarte a crear solicitudes de servicios de Pere Tantico Tequendo o consultar el estado de una solicitud (REQ-XXXXXX).\n\nSi quieres ver la lista, escribe \"servicios\".\n\n¿Qué servicio necesitas hoy?"
+        "reply": "En este chat solo puedo ayudarte a crear solicitudes de servicios de Pere Tantico Tequendo o consultar el estado de una solicitud por su número de radicado (ej. 0001).\n\nSi quieres ver la lista, escribe \"servicios\".\n\n¿Qué servicio necesitas hoy?"
       },
       "actual": {
         "shouldBlock": true,
-        "reply": "En este chat solo puedo ayudarte a crear solicitudes de servicios de Pere Tantico Tequendo o consultar el estado de una solicitud (REQ-XXXXXX).\n\nSi quieres ver la lista, escribe \"servicios\".\n\n¿Qué servicio necesitas hoy?"
+        "reply": "En este chat solo puedo ayudarte a crear solicitudes de servicios de Pere Tantico Tequendo o consultar el estado de una solicitud por su número de radicado (ej. 0001).\n\nSi quieres ver la lista, escribe \"servicios\".\n\n¿Qué servicio necesitas hoy?"
       },
       "pass": true
     }

@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed": "npx convex run seed:seedUsers",
+    "seed": "npx convex run seed:seed",
     "seed:admin": "npx convex run seedAdmin:seedAdmin"
   },
   "dependencies": {

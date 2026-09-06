@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { ChatMessageBubble, type ChatMessage } from "./chat-message-bubble";
 
 function formatDayLabel(ts: number) {
@@ -24,7 +23,15 @@ function dayKey(ts: number) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-export function ChatMessageList({ messages }: { messages: ChatMessage[] }) {
+export function ChatMessageList({
+  messages,
+  onReply,
+  onReact,
+}: {
+  messages: ChatMessage[];
+  onReply?: (message: ChatMessage) => void;
+  onReact?: (message: ChatMessage, emoji: string) => void;
+}) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const grouped = useMemo(() => {
@@ -47,36 +54,39 @@ export function ChatMessageList({ messages }: { messages: ChatMessage[] }) {
   }, [messages]);
 
   return (
-    <ScrollArea className="flex-1 min-h-0 bg-[#efeae2]">
-      <div
-        className="min-h-full space-y-1.5 px-4 py-5 md:px-10"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 1px 1px, rgba(0,0,0,0.04) 1px, transparent 0)",
-          backgroundSize: "24px 24px",
-        }}
-      >
+    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="min-h-full space-y-3 px-4 py-5 md:px-8">
         {grouped.length === 0 ? (
           <div className="flex justify-center py-10">
-            <span className="rounded-xl bg-white/90 px-4 py-2.5 text-xs text-[#667781] shadow-sm">
-              Sin mensajes — el historial se guarda automáticamente
+            <span className="text-xs text-muted-foreground">
+              Sin mensajes. El historial se guarda automáticamente.
             </span>
           </div>
         ) : (
           grouped.map((item) =>
             item.type === "day" ? (
               <div key={item.key} className="flex justify-center py-2">
-                <span className="rounded-lg bg-white/85 px-3 py-1 text-[11px] font-medium text-[#54656f] shadow-sm">
+                <span className="text-[11px] font-medium text-muted-foreground">
                   {item.label}
                 </span>
               </div>
             ) : (
-              <ChatMessageBubble key={item.message._id} message={item.message} />
+              <ChatMessageBubble
+                key={item.message._id}
+                message={item.message}
+                replyPreview={
+                  item.message.replyToMessageId
+                    ? messages.find((row) => row._id === item.message.replyToMessageId)?.content
+                    : null
+                }
+                onReply={onReply}
+                onReact={onReact}
+              />
             )
           )
         )}
         <div ref={messagesEndRef} />
       </div>
-    </ScrollArea>
+    </div>
   );
 }

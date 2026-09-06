@@ -78,7 +78,10 @@ const webhookYCloud = httpAction(async (ctx, request) => {
     });
   }
 
-  const webhookSecret = process.env.WEBHOOK_SECRET;
+  const configuredCredentials = (await ctx.runQuery(anyApi.whatsappConfig.getCredentials, {})) as {
+    webhookSecret?: string;
+  } | null;
+  const webhookSecret = configuredCredentials?.webhookSecret || process.env.WEBHOOK_SECRET;
   if (webhookSecret) {
     const ycloudSigHeader = request.headers.get("ycloud-signature")?.trim();
     let ycloudVerified = false;

@@ -11,6 +11,7 @@
 import type * as ResendOTP from "../ResendOTP.js";
 import type * as admin from "../admin.js";
 import type * as auth from "../auth.js";
+import type * as authz from "../authz.js";
 import type * as conversationState from "../conversationState.js";
 import type * as coverageAreas from "../coverageAreas.js";
 import type * as crons from "../crons.js";
@@ -55,6 +56,7 @@ import type * as system_tanticoPrompt from "../system/tanticoPrompt.js";
 import type * as transportationTypes from "../transportationTypes.js";
 import type * as users from "../users.js";
 import type * as whatsappBotState from "../whatsappBotState.js";
+import type * as whatsappConfig from "../whatsappConfig.js";
 import type * as ycloudBot from "../ycloudBot.js";
 import type * as ycloudState from "../ycloudState.js";
 
@@ -68,6 +70,7 @@ declare const fullApi: ApiFromModules<{
   ResendOTP: typeof ResendOTP;
   admin: typeof admin;
   auth: typeof auth;
+  authz: typeof authz;
   conversationState: typeof conversationState;
   coverageAreas: typeof coverageAreas;
   crons: typeof crons;
@@ -112,6 +115,7 @@ declare const fullApi: ApiFromModules<{
   transportationTypes: typeof transportationTypes;
   users: typeof users;
   whatsappBotState: typeof whatsappBotState;
+  whatsappConfig: typeof whatsappConfig;
   ycloudBot: typeof ycloudBot;
   ycloudState: typeof ycloudState;
 }>;

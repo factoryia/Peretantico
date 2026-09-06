@@ -82,7 +82,7 @@ export default defineSchema({
 
   // Requests
   requests: defineTable({
-    applicationNumber: v.string(), // Unique, REQ-XXXXXX
+    applicationNumber: v.string(), // Unique, numeración consecutiva "0001", "0002", ...
     applicantId: v.id("profiles"),
     serviceId: v.id("services"),
     distributorId: v.optional(v.id("distributors")),
@@ -264,6 +264,15 @@ export default defineSchema({
       )
     ),
     providerMessageId: v.optional(v.string()),
+    replyToMessageId: v.optional(v.id("ycloudMessages")),
+    reactions: v.optional(
+      v.array(
+        v.object({
+          emoji: v.string(),
+          createdAt: v.number(),
+        })
+      )
+    ),
     createdAt: v.number(),
   })
     .index("by_contact", ["contactId"])
@@ -443,6 +452,25 @@ export default defineSchema({
     .index("by_sourceTable", ["sourceTable"])
     .index("by_contactId", ["contactId"])
     .index("by_deadAt", ["deadAt"]),
+
+  // Configuración de la conexión de WhatsApp (YCloud), editable desde el
+  // panel de Configuración. Si no hay fila, se usan las variables de entorno.
+  whatsappConfig: defineTable({
+    apiKey: v.optional(v.string()),
+    phoneNumber: v.optional(v.string()),
+    webhookSecret: v.optional(v.string()),
+    updatedAt: v.number(),
+    updatedBy: v.optional(v.id("users")),
+    lastVerifiedAt: v.optional(v.number()),
+    lastVerifyOk: v.optional(v.boolean()),
+    lastVerifyMessage: v.optional(v.string()),
+  }),
+
+  // Contadores secuenciales (p. ej. numeración consecutiva de solicitudes)
+  counters: defineTable({
+    name: v.string(),
+    value: v.number(),
+  }).index("by_name", ["name"]),
 
   // Queue metrics: contadores para observabilidad
   queueMetrics: defineTable({

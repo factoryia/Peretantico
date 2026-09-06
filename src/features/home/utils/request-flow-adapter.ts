@@ -11,6 +11,7 @@ export interface RequestFlowAttachmentItem {
     | "evidence"
     | "delivery_radicado"
     | "delivery_photo"
+    | "delivery_signed_document"
     | "other";
   fieldId?: string;
   fieldName?: string;
@@ -61,7 +62,8 @@ function mapAttachmentKind(kind: string | undefined): RequestFlowAttachmentItem[
     kind === "payment_receipt" ||
     kind === "evidence" ||
     kind === "delivery_radicado" ||
-    kind === "delivery_photo"
+    kind === "delivery_photo" ||
+    kind === "delivery_signed_document"
   ) {
     return kind;
   }
@@ -106,7 +108,9 @@ export function buildRequestAttachmentGroups(request: BackendRequestLike): Reque
             ? "delivery_radicado"
             : kind === "delivery_photo"
               ? "delivery_photo"
-              : fieldId
+              : kind === "delivery_signed_document"
+                ? "delivery_signed_document"
+                : fieldId
                 ? `field:${fieldId}`
                 : kind === "evidence"
                   ? "evidence"
@@ -117,7 +121,9 @@ export function buildRequestAttachmentGroups(request: BackendRequestLike): Reque
           : kind === "delivery_radicado"
             ? "Foto radicado / sello"
             : kind === "delivery_photo"
-              ? "Fotos adicionales de entrega"
+              ? "Fotos de la entrega"
+              : kind === "delivery_signed_document"
+                ? "Documento firmado en la entrega"
               : fieldName
                 ? `Adjuntos · ${fieldName}`
                 : kind === "evidence"

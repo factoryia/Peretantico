@@ -63,7 +63,7 @@ describe("chat priority flow integration", () => {
         return Promise.resolve(null);
       }),
       runMutation: vi.fn().mockImplementation((mutationFn: ReturnType<typeof vi.fn>, mutationArgs: Record<string, unknown>) => {
-        if (mutationArgs?.applicationNumber) {
+        if (mutationArgs?.serviceId && mutationArgs?.applicantId) {
           createdPayload = mutationArgs;
           return Promise.resolve({ requestId: "request_priority_created", applicationNumber: "REQ-700001" });
         }

@@ -11,11 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Camera, ImagePlus, Loader2, Upload, X } from "lucide-react";
+import { Camera, FileSignature, ImagePlus, Loader2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import type { Id } from "@convex/_generated/dataModel";
 
 const ALLOWED_EXTENSIONS = ["png", "gif", "jpg", "jpeg", "webp"];
+// El documento firmado puede llegar escaneado en PDF.
+const ALLOWED_DOCUMENT_EXTENSIONS = [...ALLOWED_EXTENSIONS, "pdf"];
 
 const VISIT_OUTCOME_OPTIONS = [
   { value: "Atendida" as const, label: "✅ Completada" },
@@ -34,7 +36,7 @@ type DeliveryAttachmentInput = {
   storageId: Id<"_storage">;
   fileName: string;
   mimeType?: string;
-  kind: "delivery_radicado" | "delivery_photo";
+  kind: "delivery_radicado" | "delivery_photo" | "delivery_signed_document";
 };
 
 export function DistributorDeliveryForm({
@@ -52,9 +54,9 @@ export function DistributorDeliveryForm({
   formId?: string;
   hideSubmitButton?: boolean;
 }) {
-  const [radicadoFile, setRadicadoFile] = useState<File | null>(null);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [signedDocumentFile, setSignedDocumentFile] = useState<File | null>(null);
   const [additionalFiles, setAdditionalFiles] = useState<File[]>([]);
-  const [evidenceFile, setEvidenceFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [outcome, setOutcome] = useState<VisitOutcome>("Atendida");
   const [observations, setObservations] = useState(initialObservations ?? "");
@@ -66,16 +68,19 @@ export function DistributorDeliveryForm({
   });
 
   const requiresFilingPhoto = deliveryRequirements?.requiresFilingPhoto === true;
+  const receiptLabel = requiresFilingPhoto
+    ? "Foto del radicado / sello de recibido (obligatoria)"
+    : "Foto del recibido o de la entrega (obligatoria)";
+  const receiptCaption = requiresFilingPhoto ? "Radicado" : "Recibido";
 
-  const validateFile = (file: File) => {
+  const validateFile = (file: File, allowed: string[] = ALLOWED_EXTENSIONS) => {
     const fileExtension = file.name.split(".").pop()?.toLowerCase();
-    if (!fileExtension || !ALLOWED_EXTENSIONS.includes(fileExtension)) {
-      throw new Error(`Formato no válido. Solo: ${ALLOWED_EXTENSIONS.join(", ")}`);
+    if (!fileExtension || !allowed.includes(fileExtension)) {
+      throw new Error(`Formato no válido. Solo: ${allowed.join(", ")}`);
     }
   };
 
   const uploadFile = async (file: File) => {
-    validateFile(file);
     const postUrl = await generateUploadUrl();
     const result = await fetch(postUrl, {
       method: "POST",
@@ -91,11 +96,27 @@ export function DistributorDeliveryForm({
     };
   };
 
+  const pickSingleFile = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    setter: (file: File) => void,
+    allowed: string[] = ALLOWED_EXTENSIONS
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      validateFile(file, allowed);
+      setter(file);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Archivo no válido");
+    }
+    e.target.value = "";
+  };
+
   const handleAdditionalFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
     try {
-      files.forEach(validateFile);
+      files.forEach((file) => validateFile(file));
       setAdditionalFiles((prev) => [...prev, ...files]);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Archivo no válido");
@@ -128,18 +149,31 @@ export function DistributorDeliveryForm({
     </div>
   );
 
+  const renderFileChip = (file: File, onRemove: () => void) => (
+    <div className="flex items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50/30 px-3 py-2 text-sm text-blue-900">
+      <span className="truncate">{file.name}</span>
+      <Button
+        type="button"
+        variant="destructive"
+        size="icon"
+        className="h-6 w-6 shrink-0 rounded-full"
+        onClick={onRemove}
+      >
+        <X className="h-3 w-3" />
+      </Button>
+    </div>
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (outcome === "Atendida") {
-      if (requiresFilingPhoto && !radicadoFile) {
-        toast.error("Adjunta la foto del radicado o sello de recibido");
-        return;
-      }
-      if (!requiresFilingPhoto && !evidenceFile) {
-        toast.error("Adjunta evidencia para marcar como completada");
-        return;
-      }
+    if (outcome === "Atendida" && !receiptFile) {
+      toast.error(
+        requiresFilingPhoto
+          ? "Adjunta la foto del radicado o sello de recibido"
+          : "Adjunta la foto del recibido o de la entrega"
+      );
+      return;
     }
 
     if ((outcome === "Incompleta" || outcome === "EnProceso") && !observations.trim()) {
@@ -152,14 +186,20 @@ export function DistributorDeliveryForm({
       const deliveryAttachments: DeliveryAttachmentInput[] = [];
 
       if (outcome === "Atendida") {
-        if (requiresFilingPhoto && radicadoFile) {
-          deliveryAttachments.push({ ...(await uploadFile(radicadoFile)), kind: "delivery_radicado" });
+        if (receiptFile) {
+          deliveryAttachments.push({
+            ...(await uploadFile(receiptFile)),
+            kind: requiresFilingPhoto ? "delivery_radicado" : "delivery_photo",
+          });
+        }
+        if (signedDocumentFile) {
+          deliveryAttachments.push({
+            ...(await uploadFile(signedDocumentFile)),
+            kind: "delivery_signed_document",
+          });
         }
         for (const file of additionalFiles) {
           deliveryAttachments.push({ ...(await uploadFile(file)), kind: "delivery_photo" });
-        }
-        if (!requiresFilingPhoto && evidenceFile) {
-          deliveryAttachments.push({ ...(await uploadFile(evidenceFile)), kind: "delivery_photo" });
         }
       }
 
@@ -178,9 +218,9 @@ export function DistributorDeliveryForm({
             ? "Entrega registrada como completada parcialmente"
             : "Entrega registrada como no completada"
       );
-      setRadicadoFile(null);
+      setReceiptFile(null);
+      setSignedDocumentFile(null);
       setAdditionalFiles([]);
-      setEvidenceFile(null);
       onSuccess?.();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar");
@@ -192,7 +232,7 @@ export function DistributorDeliveryForm({
   return (
     <form id={formId} onSubmit={handleSubmit} className="space-y-4">
       <div className="rounded-lg border border-blue-100 bg-blue-50/40 px-4 py-3 text-sm text-blue-900">
-        Sube aquí las fotos de la entrega. Si el servicio requiere radicado, la foto del sello es obligatoria.
+        Sube aquí la foto del recibido o de la entrega. Si te firman el documento, adjúntalo también.
       </div>
 
       <div className="space-y-1.5">
@@ -227,92 +267,76 @@ export function DistributorDeliveryForm({
       {outcome === "Atendida" ? (
         <div className="space-y-3">
           {requiresFilingPhoto ? (
-            <>
-              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
-                Este servicio requiere foto del radicado o sello de recibido.
-              </p>
-              {radicadoFile ? renderPreview(radicadoFile, () => setRadicadoFile(null), "Radicado") : null}
-              <div>
-                <input
-                  type="file"
-                  id={`radicado-form-${requestId}`}
-                  className="hidden"
-                  accept=".png,.gif,.jpg,.jpeg,.webp"
-                  disabled={isSubmitting}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      validateFile(file);
-                      setRadicadoFile(file);
-                    } catch (error) {
-                      toast.error(error instanceof Error ? error.message : "Archivo no válido");
-                    }
-                  }}
-                />
-                <label
-                  htmlFor={`radicado-form-${requestId}`}
-                  className="flex items-center justify-center gap-2 w-full p-3 rounded-xl border-2 border-dashed border-amber-200 hover:bg-amber-50 cursor-pointer text-sm text-amber-800"
-                >
-                  <Camera className="h-4 w-4" />
-                  Foto radicado / sello (obligatoria)
-                </label>
-              </div>
-              {additionalFiles.map((file, index) =>
-                renderPreview(file, () => {
-                  setAdditionalFiles((prev) => prev.filter((_, i) => i !== index));
-                }, `Adicional ${index + 1}`)
-              )}
-              <div>
-                <input
-                  type="file"
-                  id={`additional-form-${requestId}`}
-                  className="hidden"
-                  multiple
-                  accept=".png,.gif,.jpg,.jpeg,.webp"
-                  disabled={isSubmitting}
-                  onChange={handleAdditionalFilesChange}
-                />
-                <label
-                  htmlFor={`additional-form-${requestId}`}
-                  className="flex items-center justify-center gap-2 w-full p-3 rounded-xl border-2 border-dashed border-gray-200 hover:bg-gray-50 cursor-pointer text-sm text-gray-600"
-                >
-                  <ImagePlus className="h-4 w-4" />
-                  Fotos adicionales (opcional)
-                </label>
-              </div>
-            </>
-          ) : (
-            <>
-              {evidenceFile ? renderPreview(evidenceFile, () => setEvidenceFile(null), "Evidencia") : null}
-              <div>
-                <input
-                  type="file"
-                  id={`evidence-form-${requestId}`}
-                  className="hidden"
-                  accept=".png,.gif,.jpg,.jpeg,.webp"
-                  disabled={isSubmitting}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      validateFile(file);
-                      setEvidenceFile(file);
-                    } catch (error) {
-                      toast.error(error instanceof Error ? error.message : "Archivo no válido");
-                    }
-                  }}
-                />
-                <label
-                  htmlFor={`evidence-form-${requestId}`}
-                  className="flex items-center justify-center gap-2 w-full p-3 rounded-xl border-2 border-dashed border-gray-200 hover:bg-gray-50 cursor-pointer text-sm text-gray-600"
-                >
-                  <Camera className="h-4 w-4" />
-                  Adjuntar evidencia (obligatoria)
-                </label>
-              </div>
-            </>
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+              Este servicio siempre requiere radicado: la foto del sello de recibido es obligatoria.
+            </p>
+          ) : null}
+
+          {receiptFile ? renderPreview(receiptFile, () => setReceiptFile(null), receiptCaption) : null}
+          <div>
+            <input
+              type="file"
+              id={`receipt-form-${requestId}`}
+              className="hidden"
+              accept=".png,.gif,.jpg,.jpeg,.webp"
+              disabled={isSubmitting}
+              onChange={(e) => pickSingleFile(e, setReceiptFile)}
+            />
+            <label
+              htmlFor={`receipt-form-${requestId}`}
+              className="flex items-center justify-center gap-2 w-full p-3 rounded-xl border-2 border-dashed border-amber-200 hover:bg-amber-50 cursor-pointer text-sm text-amber-800"
+            >
+              <Camera className="h-4 w-4" />
+              {receiptLabel}
+            </label>
+          </div>
+
+          {signedDocumentFile
+            ? renderFileChip(signedDocumentFile, () => setSignedDocumentFile(null))
+            : null}
+          <div>
+            <input
+              type="file"
+              id={`signed-document-form-${requestId}`}
+              className="hidden"
+              accept=".png,.gif,.jpg,.jpeg,.webp,.pdf"
+              disabled={isSubmitting}
+              onChange={(e) =>
+                pickSingleFile(e, setSignedDocumentFile, ALLOWED_DOCUMENT_EXTENSIONS)
+              }
+            />
+            <label
+              htmlFor={`signed-document-form-${requestId}`}
+              className="flex items-center justify-center gap-2 w-full p-3 rounded-xl border-2 border-dashed border-gray-200 hover:bg-gray-50 cursor-pointer text-sm text-gray-600"
+            >
+              <FileSignature className="h-4 w-4" />
+              Documento firmado (opcional)
+            </label>
+          </div>
+
+          {additionalFiles.map((file, index) =>
+            renderPreview(file, () => {
+              setAdditionalFiles((prev) => prev.filter((_, i) => i !== index));
+            }, `Adicional ${index + 1}`)
           )}
+          <div>
+            <input
+              type="file"
+              id={`additional-form-${requestId}`}
+              className="hidden"
+              multiple
+              accept=".png,.gif,.jpg,.jpeg,.webp"
+              disabled={isSubmitting}
+              onChange={handleAdditionalFilesChange}
+            />
+            <label
+              htmlFor={`additional-form-${requestId}`}
+              className="flex items-center justify-center gap-2 w-full p-3 rounded-xl border-2 border-dashed border-gray-200 hover:bg-gray-50 cursor-pointer text-sm text-gray-600"
+            >
+              <ImagePlus className="h-4 w-4" />
+              Fotos adicionales (opcional)
+            </label>
+          </div>
         </div>
       ) : null}
 

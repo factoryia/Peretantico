@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Layers, BarChart3, Calendar } from "lucide-react";
+import { Layers, BarChart3, Calendar, MessageCircle } from "lucide-react";
 
 interface ConfigSidebarProps {
   activeSection: string;
@@ -20,6 +20,12 @@ const menuItems = [
     title: "Fechas especiales",
     description: "Gestionar fechas para notificaciones",
     icon: Calendar,
+  },
+  {
+    id: "whatsapp",
+    title: "WhatsApp",
+    description: "Número y llave de YCloud",
+    icon: MessageCircle,
   },
 ];
 

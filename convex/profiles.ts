@@ -279,6 +279,10 @@ export const createCustomer = mutation({
     municipality: v.optional(v.string()),
     birthDate: v.optional(v.string()),
     gender: v.optional(v.string()),
+    // El bot de WhatsApp reutiliza el perfil existente cuando el teléfono ya
+    // está registrado. El dashboard NO debe hacerlo: ahí el usuario está
+    // registrando a una persona nueva y necesita ver el conflicto.
+    failIfPhoneExists: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const normalizedPhone = canonicalPhoneNumber(args.phoneNumber);
@@ -297,7 +301,14 @@ export const createCustomer = mutation({
       .query("profiles")
       .withIndex("by_phoneNumber", (q) => q.eq("phoneNumber", normalizedPhone))
       .first();
-    if (existingByPhone) return existingByPhone._id;
+    if (existingByPhone) {
+      if (args.failIfPhoneExists) {
+        throw new ConvexError(
+          `Este teléfono ya está registrado a nombre de ${existingByPhone.fullName}. Use otro número o edite ese cliente.`
+        );
+      }
+      return existingByPhone._id;
+    }
 
     const id = await ctx.db.insert("profiles", {
       fullName: args.fullName,

@@ -69,6 +69,94 @@ describe("createRequest tool", () => {
     expect(result.ok).toBe(false);
   });
 
+  // reproduces and protects: un campo obligatorio de OTRA rama (p. ej. Cámara de
+  // Comercio, que solo aplica a persona jurídica) bloqueaba la creación de
+  // solicitudes de persona natural.
+  describe("campos obligatorios por rama", () => {
+    const serviceId = "service_branched";
+    const personTypeFieldId = "field_person_type";
+    const nameFieldId = "field_name";
+    const chamberFieldId = "field_chamber";
+
+    const branchedService = {
+      price: 40000,
+      workflowMode: "deterministic",
+      workflowConfig: {
+        requirePaymentMethod: true,
+        branches: [
+          {
+            key: "natural",
+            rules: [{ fieldId: personTypeFieldId, equals: "natural" }],
+            fieldIds: [personTypeFieldId, nameFieldId],
+          },
+          {
+            key: "juridica",
+            rules: [{ fieldId: personTypeFieldId, equals: "juridica" }],
+            fieldIds: [personTypeFieldId, nameFieldId, chamberFieldId],
+          },
+        ],
+      },
+      fields: [
+        { _id: personTypeFieldId, name: "Tipo de persona", type: "Select", required: true, status: true },
+        { _id: nameFieldId, name: "Nombre del propietario", type: "Text", required: true, status: true },
+        { _id: chamberFieldId, name: "Cámara de Comercio", type: "File", required: true, status: true },
+      ],
+    };
+
+    function buildCtx() {
+      return {
+        runQuery: vi.fn().mockImplementation((_: unknown, queryArgs: { id?: string }) => {
+          if (queryArgs?.id === serviceId) return Promise.resolve(branchedService);
+          if (queryArgs?.id === "profile_1") return Promise.resolve({ _id: "profile_1", address: "Calle 1" });
+          if (queryArgs?.id === "request_branched") return Promise.resolve({ applicationNumber: "0001" });
+          return Promise.resolve(null);
+        }),
+        runMutation: vi.fn().mockImplementation((_: unknown, mutationArgs: Record<string, unknown>) => {
+          if (mutationArgs?.serviceId && mutationArgs?.applicantId) {
+            return Promise.resolve({ requestId: "request_branched", applicationNumber: "0001" });
+          }
+          return Promise.resolve({});
+        }),
+        storage: {
+          store: async () => "storage_x",
+          getUrl: async () => "https://storage.local/storage_x",
+        },
+      };
+    }
+
+    it("no exige documentos que pertenecen a otra rama", async () => {
+      const result = (await invokeCreateRequest(buildCtx(), {
+        applicantId: "profile_1",
+        serviceId,
+        data: [
+          { fieldId: personTypeFieldId, value: "natural" },
+          { fieldId: nameFieldId, value: "Ana Gómez" },
+        ],
+        paymentMethod: "efectivo",
+        address: "Calle 123",
+      })) as { ok: boolean; applicationNumber?: string; missingFields?: string[] };
+
+      expect(result.ok).toBe(true);
+      expect(result.applicationNumber).toBe("0001");
+    });
+
+    it("sigue exigiendo los documentos de la rama activa", async () => {
+      const result = (await invokeCreateRequest(buildCtx(), {
+        applicantId: "profile_1",
+        serviceId,
+        data: [
+          { fieldId: personTypeFieldId, value: "juridica" },
+          { fieldId: nameFieldId, value: "Constructora S.A.S." },
+        ],
+        paymentMethod: "efectivo",
+        address: "Calle 123",
+      })) as { ok: boolean; missingFields?: string[] };
+
+      expect(result.ok).toBe(false);
+      expect(result.missingFields).toContain("Cámara de Comercio");
+    });
+  });
+
   it("persists priority pricing and ETA when the prioritized service is requested", async () => {
     const serviceId = "service_priority";
     const fieldId = "field_priority_required";
@@ -94,7 +182,7 @@ describe("createRequest tool", () => {
         return Promise.resolve(null);
       }),
       runMutation: vi.fn().mockImplementation((mutationFn: ReturnType<typeof vi.fn>, mutationArgs: Record<string, unknown>) => {
-        if (mutationArgs?.applicationNumber) {
+        if (mutationArgs?.serviceId && mutationArgs?.applicantId) {
           createdPayload = mutationArgs;
           return Promise.resolve({ requestId: "request_priority_created", applicationNumber: "REQ-555555" });
         }
@@ -155,7 +243,7 @@ describe("createRequest tool", () => {
         return Promise.resolve(null);
       }),
       runMutation: vi.fn().mockImplementation((_: unknown, mutationArgs: Record<string, unknown>) => {
-        if (mutationArgs?.applicationNumber) {
+        if (mutationArgs?.serviceId && mutationArgs?.applicantId) {
           createdPayload = mutationArgs;
           return Promise.resolve({ requestId: "request_transfer_created", applicationNumber: "REQ-111111" });
         }
@@ -226,9 +314,9 @@ describe("createRequest tool", () => {
           return Promise.resolve(null);
         }),
         runMutation: vi.fn().mockImplementation((mutationFn: ReturnType<typeof vi.fn>, mutationArgs: unknown) => {
-          const args = mutationArgs as { title?: string; userId?: string; threadId?: string; patch?: { title?: string }; applicationNumber?: string };
+          const args = mutationArgs as { title?: string; userId?: string; threadId?: string; patch?: { title?: string }; serviceId?: string; applicantId?: string };
           
-          if (args?.applicationNumber) {
+          if (args?.serviceId && args?.applicantId) {
             return Promise.resolve({ _id: "request_123", applicationNumber: "REQ-999999" });
           }
           
@@ -314,10 +402,10 @@ describe("createRequest tool", () => {
           return Promise.resolve(null);
         }),
         runMutation: vi.fn().mockImplementation((mutationFn: ReturnType<typeof vi.fn>, mutationArgs: unknown) => {
-          const args = mutationArgs as { title?: string; userId?: string; threadId?: string; patch?: { title?: string }; applicationNumber?: string; id?: string };
+          const args = mutationArgs as { title?: string; userId?: string; threadId?: string; patch?: { title?: string }; serviceId?: string; applicantId?: string; id?: string };
           
           // When creating request, return with ID that we can query
-          if (args?.applicationNumber) {
+          if (args?.serviceId && args?.applicantId) {
             return Promise.resolve({ _id: "request_created", applicationNumber: expectedAppNumber });
           }
           
@@ -407,9 +495,9 @@ describe("createRequest tool", () => {
           return Promise.resolve(null);
         }),
         runMutation: vi.fn().mockImplementation((mutationFn: ReturnType<typeof vi.fn>, mutationArgs: unknown) => {
-          const args = mutationArgs as { title?: string; userId?: string; applicationNumber?: string };
+          const args = mutationArgs as { title?: string; userId?: string; serviceId?: string; applicantId?: string };
           
-          if (args?.applicationNumber) {
+          if (args?.serviceId && args?.applicantId) {
             return Promise.resolve({ _id: "request_456", applicationNumber: "REQ-777777" });
           }
           

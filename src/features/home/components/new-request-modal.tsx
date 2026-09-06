@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, ChevronsUpDown } from "lucide-react";
@@ -167,8 +167,6 @@ export function NewRequestModal({
   // Estado para el modal de crear cliente
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [uploadingFieldId, setUploadingFieldId] = useState<string | null>(null);
-  
-  const [generatedApplicationNumber, setGeneratedApplicationNumber] = useState("");
 
   const createRequest = useMutation(api.requests.create);
   const generateUploadUrl = useMutation(api.files.generateUploadUrl);
@@ -208,40 +206,14 @@ export function NewRequestModal({
     },
   });
 
-  // Generador de número de solicitud
-  const generateRequestId = useCallback((serviceId?: string) => {
-    let prefix = "GEN";
-    
-    // Intentar obtener prefijo del nombre del servicio (lógica legacy simplificada)
-    if (serviceId) {
-        // Esta lógica podría moverse a una propiedad del servicio en el backend en el futuro
-        // Por ahora mantenemos un mapeo simple si es necesario o usamos GEN
-        prefix = "REQ"; 
-    }
-
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-    const hour = String(now.getHours()).padStart(2, "0");
-    const minute = String(now.getMinutes()).padStart(2, "0");
-    const timestamp = `${year}${month}${day}${hour}${minute}`;
-    const randomSuffix = String(Math.floor(Math.random() * 10000)).padStart(4, "0");
-
-    return `PER-${prefix}-${timestamp}-${randomSuffix}`;
-  }, []);
-
+  // El número de solicitud lo asigna el backend: consecutivo desde 0001.
   useEffect(() => {
-    if (isOpen) {
-      const initialRequestId = generateRequestId();
-      setGeneratedApplicationNumber(initialRequestId);
-      form.setValue("applicationNumber", initialRequestId);
-    } else {
+    if (!isOpen) {
       // Reset form on close
       form.reset();
       setSelectedService(null);
     }
-  }, [isOpen, generateRequestId, form]);
+  }, [isOpen, form]);
 
   const handleServiceChange = (serviceId: string) => {
     const service = services.find((s) => s.id === serviceId) || null;
@@ -279,11 +251,6 @@ export function NewRequestModal({
         form.setValue("priorityEstimatedHours", 0);
       }
     }
-    
-    // Regenerar ID con el nuevo servicio si es necesario
-    const newId = generateRequestId(serviceId);
-    setGeneratedApplicationNumber(newId);
-    form.setValue("applicationNumber", newId);
   };
   
   const handleFileUpload = async (file: File): Promise<string> => {
@@ -323,7 +290,6 @@ export function NewRequestModal({
       const payload = {
         applicantId,
         serviceId,
-        title: generatedApplicationNumber,
         entryDate: new Date(values.entryDate).getTime(),
         data: requestData.map(d => ({ fieldId: d.fieldId as Id<"serviceFields">, value: d.value })),
         paymentMethod: values.paymentMethod || undefined,
@@ -400,8 +366,8 @@ export function NewRequestModal({
                 <FormLabel className="text-xs text-muted-foreground uppercase tracking-wider font-bold mb-1 block">
                     Número de Solicitud
                 </FormLabel>
-                <div className="p-2 bg-muted rounded-md text-sm font-mono">
-                    {generatedApplicationNumber}
+                <div className="p-2 bg-muted rounded-md text-sm text-muted-foreground">
+                    Se asigna automáticamente al guardar
                 </div>
               </div>
 

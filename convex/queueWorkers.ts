@@ -35,9 +35,14 @@ export const processInboundQueue = internalAction({
       // 5. Download ALL batched media before calling bot
       let mediaStorageIds: string[] = [];
 
+      const { apiKey: mediaApiKey } = (await ctx.runQuery(
+        internalAny.whatsappConfig.getCredentials,
+        {}
+      )) as { apiKey?: string };
+
       // Download primary media if not already downloaded
       if (item.mediaUrl && !item.mediaStorageId) {
-        const apiKey = process.env.YCLOUD_API_KEY;
+        const apiKey = mediaApiKey;
         const headers: Record<string, string> = {};
         if (apiKey) headers["X-API-Key"] = apiKey;
 
@@ -65,7 +70,7 @@ export const processInboundQueue = internalAction({
         // Skip if it's the same URL as primary (already downloaded)
         if (batchedUrls[i] === item.mediaUrl) continue;
 
-        const apiKey = process.env.YCLOUD_API_KEY;
+        const apiKey = mediaApiKey;
         const headers: Record<string, string> = {};
         if (apiKey) headers["X-API-Key"] = apiKey;
 
@@ -202,12 +207,18 @@ export const processOutboundQueue = internalAction({
     await ctx.runMutation(internalAny.queue.markOutboundProcessing, { id: item._id });
 
     try {
-      // 3. Send via YCloud API
-      const apiKey = process.env.YCLOUD_API_KEY;
-      const fromNumber = process.env.YCLOUD_PHONE_NUMBER;
+      // 3. Send via YCloud API (credenciales del panel, con respaldo en env)
+      const credentials = (await ctx.runQuery(internalAny.whatsappConfig.getCredentials, {})) as {
+        apiKey?: string;
+        phoneNumber?: string;
+      };
+      const apiKey = credentials.apiKey;
+      const fromNumber = credentials.phoneNumber;
 
       if (!apiKey || !fromNumber) {
-        throw new Error("YCLOUD_API_KEY or YCLOUD_PHONE_NUMBER not configured");
+        throw new Error(
+          "WhatsApp sin configurar: falta el número o la API Key de YCloud en Configuración."
+        );
       }
 
       const toRaw = item.contactId.replace(/^whatsapp:/, "").trim().replace(/\s/g, "");

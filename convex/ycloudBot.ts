@@ -220,7 +220,7 @@ function extractTextFromMessageContent(content: unknown): string {
 }
 
 async function enqueueOutboundMessage(
-  ctx: Pick<ActionCtx, "runMutation">,
+  ctx: Pick<ActionCtx, "runMutation" | "runQuery">,
   args: {
     contactId: string;
     content: string;
@@ -237,7 +237,11 @@ async function enqueueOutboundMessage(
     console.error("[enqueueOutboundMessage] Failed to enqueue:", err);
     // Fallback: try direct send if enqueue fails
     try {
-      await sendWhatsAppText({ contactId: args.contactId, content: args.content });
+      await sendWhatsAppText({
+        contactId: args.contactId,
+        content: args.content,
+        credentials: await loadWhatsappCredentials(ctx),
+      });
     } catch (sendErr) {
       console.error("[enqueueOutboundMessage] Fallback send also failed:", sendErr);
     }
@@ -246,17 +250,43 @@ async function enqueueOutboundMessage(
 
 type OutboundMediaType = "image" | "video" | "audio" | "document";
 
+export type WhatsappCredentials = { apiKey?: string; phoneNumber?: string };
+
+/**
+ * Credenciales de YCloud: primero lo configurado desde el panel, y si no hay
+ * nada guardado, las variables de entorno.
+ */
+async function loadWhatsappCredentials(ctx: {
+  runQuery?: ActionCtx["runQuery"];
+}): Promise<WhatsappCredentials> {
+  if (typeof ctx.runQuery === "function") {
+    try {
+      const row = (await ctx.runQuery(anyApi.whatsappConfig.getCredentials, {})) as
+        | WhatsappCredentials
+        | null;
+      if (row?.apiKey || row?.phoneNumber) return row;
+    } catch (err) {
+      console.warn("[whatsapp] No se pudo leer la configuración guardada:", err);
+    }
+  }
+  return {
+    apiKey: process.env.YCLOUD_API_KEY,
+    phoneNumber: process.env.YCLOUD_PHONE_NUMBER,
+  };
+}
+
 async function sendWhatsAppMedia(args: {
   contactId: string;
   mediaType: OutboundMediaType;
   mediaLink: string;
   caption?: string;
   filename?: string;
+  credentials: WhatsappCredentials;
 }): Promise<string | null> {
-  const apiKey = process.env.YCLOUD_API_KEY;
-  const fromNumber = process.env.YCLOUD_PHONE_NUMBER;
+  const apiKey = args.credentials.apiKey;
+  const fromNumber = args.credentials.phoneNumber;
   if (!apiKey || !fromNumber) {
-    console.warn("[sendWhatsAppMedia] Missing YCLOUD_API_KEY or YCLOUD_PHONE_NUMBER");
+    console.warn("[sendWhatsAppMedia] WhatsApp sin configurar (falta API Key o número)");
     return null;
   }
 
@@ -297,11 +327,15 @@ async function sendWhatsAppMedia(args: {
   return data.id ?? null;
 }
 
-async function sendWhatsAppText(args: { contactId: string; content: string }): Promise<string | null> {
-  const apiKey = process.env.YCLOUD_API_KEY;
-  const fromNumber = process.env.YCLOUD_PHONE_NUMBER;
+async function sendWhatsAppText(args: {
+  contactId: string;
+  content: string;
+  credentials: WhatsappCredentials;
+}): Promise<string | null> {
+  const apiKey = args.credentials.apiKey;
+  const fromNumber = args.credentials.phoneNumber;
   if (!apiKey || !fromNumber) {
-    console.warn("[sendWhatsAppText] Missing YCLOUD_API_KEY or YCLOUD_PHONE_NUMBER");
+    console.warn("[sendWhatsAppText] WhatsApp sin configurar (falta API Key o número)");
     return null;
   }
 
@@ -472,7 +506,7 @@ export const processInboundMessage = internalAction({
         console.log(`[processInboundMessage] Using ${mediaStorageIds.length} pre-downloaded media files from queue`);
       } else if (args.mediaUrl) {
         // IMMEDIATE MEDIA DOWNLOAD: Try to download media right now while URL is fresh
-        const apiKey = process.env.YCLOUD_API_KEY;
+        const { apiKey } = await loadWhatsappCredentials(ctx);
         const headers: Record<string, string> = {};
         if (apiKey) headers["X-API-Key"] = apiKey;
 
@@ -1111,6 +1145,7 @@ export const sendManualMessage = action({
       )
     ),
     filename: v.optional(v.string()),
+    replyToMessageId: v.optional(v.id("ycloudMessages")),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -1137,11 +1172,16 @@ export const sendManualMessage = action({
         mediaLink,
         caption: content || undefined,
         filename: args.filename,
+        credentials: await loadWhatsappCredentials(ctx),
       });
       persistedMediaUrl = mediaLink;
     } else {
       if (!content) throw new Error("Mensaje vacío");
-      providerMessageId = await sendWhatsAppText({ contactId, content });
+      providerMessageId = await sendWhatsAppText({
+        contactId,
+        content,
+        credentials: await loadWhatsappCredentials(ctx),
+      });
     }
 
     if (!providerMessageId) throw new Error("YCLOUD no está configurado");
@@ -1153,6 +1193,7 @@ export const sendManualMessage = action({
       mediaUrl: persistedMediaUrl,
       mediaStorageId,
       mediaType,
+      replyToMessageId: args.replyToMessageId,
     });
 
     await ctx.runMutation(internal.conversationState.updateLastMessage, {

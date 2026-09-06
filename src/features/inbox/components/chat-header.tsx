@@ -7,14 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  Bot,
   Check,
+  Loader2,
   MoreVertical,
   PauseCircle,
   PlayCircle,
   Plus,
-  Tag,
-  UserRound,
+  Trash2,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -30,6 +29,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type CatalogLabel = { _id: string; name: string; color?: string | null };
 
@@ -46,6 +55,7 @@ export function ChatHeader({
   botMutedUntil,
   onToggleBot,
   onAddLabel,
+  onDeleted,
 }: {
   contactId: string;
   title: string;
@@ -59,9 +69,13 @@ export function ChatHeader({
   botMutedUntil: string | null;
   onToggleBot: () => void;
   onAddLabel: (name: string, color?: string) => Promise<boolean>;
+  onDeleted?: () => void;
 }) {
   const updateContactInbox = useMutation(api.conversationState.updateContactInbox);
+  const deleteConversation = useMutation(api.conversationState.deleteConversationForContact);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [nameDraft, setNameDraft] = useState(resolvedName ?? "");
   const [localLabels, setLocalLabels] = useState(labels);
   const [newLabelName, setNewLabelName] = useState("");
@@ -117,69 +131,85 @@ export function ChatHeader({
     toast.success(`Etiqueta "${trimmed}" asignada`);
   }
 
+  async function handleDelete() {
+    setDeleting(true);
+    try {
+      await deleteConversation({ contactId });
+      toast.success("Conversación eliminada");
+      setConfirmDeleteOpen(false);
+      setMenuOpen(false);
+      onDeleted?.();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo eliminar la conversación");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
-    <header className="shrink-0 border-b border-[#e9edef] bg-white px-3 py-2.5 shadow-sm md:px-4">
+    <header className="shrink-0 border-b border-border bg-background px-3 py-2.5 md:px-4">
       <div className="flex items-center gap-3">
-        <Avatar className="h-10 w-10 shrink-0 ring-2 ring-primary/10 md:h-11 md:w-11">
-          <AvatarFallback className="bg-primary text-sm font-semibold text-primary-foreground">
+        <Avatar className="h-9 w-9 shrink-0">
+          <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">
             {contactInitials(title)}
           </AvatarFallback>
         </Avatar>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold text-[#111b21] md:text-base">{title}</p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <p className="truncate text-xs text-[#667781]">{phone}</p>
+          <p className="truncate text-sm font-medium">{title}</p>
+          <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+            <span className="truncate">{phone}</span>
             {stage ? (
-              <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", stage.className)}>
-                {stage.label}
-              </span>
+              <>
+                <span aria-hidden>·</span>
+                <span className="shrink-0">{stage.label}</span>
+              </>
             ) : null}
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                botMuted ? "bg-amber-50 text-amber-700" : "bg-primary/10 text-primary"
-              )}
-            >
-              {botMuted ? <UserRound className="h-2.5 w-2.5" /> : <Bot className="h-2.5 w-2.5" />}
-              {botMuted ? (botMutedUntil ? "Pausado" : "Humano") : "Bot activo"}
-            </span>
+            {localLabels.slice(0, 2).map((label) => {
+              const catalogColor = catalogLabels.find((item) => item.name === label)?.color;
+              return (
+                <span
+                  key={label}
+                  className={cn(
+                    "max-w-[100px] truncate rounded-md px-1.5 py-px text-[10px]",
+                    labelChipClass(label, catalogColor)
+                  )}
+                >
+                  {label}
+                </span>
+              );
+            })}
+            {localLabels.length > 2 ? (
+              <span className="shrink-0 text-[10px]">+{localLabels.length - 2}</span>
+            ) : null}
           </div>
-          {localLabels.length > 0 ? (
-            <div className="mt-1 flex flex-wrap items-center gap-1">
-              <Tag className="h-3 w-3 text-[#8696a0]" />
-              {localLabels.map((label) => {
-                const catalogColor = catalogLabels.find((item) => item.name === label)?.color;
-                return (
-                  <span
-                    key={label}
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-[10px] font-medium",
-                      labelChipClass(label, catalogColor)
-                    )}
-                  >
-                    {label}
-                  </span>
-                );
-              })}
-            </div>
-          ) : null}
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            variant={botMuted ? "default" : "outline"}
+            size="sm"
+            className="h-8 gap-1.5 rounded-lg text-xs"
+            title={botMutedUntil ? `Pausado hasta ${botMutedUntil}` : undefined}
+            onClick={onToggleBot}
+          >
+            {botMuted ? <PlayCircle className="h-3.5 w-3.5" /> : <PauseCircle className="h-3.5 w-3.5" />}
+            {botMuted ? "Reactivar bot" : "Pausar bot"}
+          </Button>
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-9 w-9 text-[#54656f] hover:bg-[#f0f2f5]"
+                className="h-8 w-8 text-muted-foreground"
                 aria-label="Opciones del contacto"
               >
-                <MoreVertical className="h-5 w-5" />
+                <MoreVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">
-              <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wide text-[#8696a0]">
+              <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
                 Guardar contacto
               </DropdownMenuLabel>
               <div className="px-2 pb-2">
@@ -205,7 +235,7 @@ export function ChatHeader({
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-8 w-8 shrink-0 text-[#8696a0]"
+                    className="h-8 w-8 shrink-0 text-muted-foreground"
                     onClick={() => setNameDraft(resolvedName ?? "")}
                   >
                     <X className="h-4 w-4" />
@@ -220,16 +250,16 @@ export function ChatHeader({
 
               <DropdownMenuSeparator />
 
-              <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wide text-[#8696a0]">
-                Etiquetas personalizadas
+              <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+                Etiquetas
               </DropdownMenuLabel>
               <p className="px-2 pb-1 text-[11px] text-muted-foreground">
-                Los estados del sistema (bot, solicitud, etc.) no se editan aquí.
+                Los estados del sistema no se editan aquí.
               </p>
 
               {catalogLabels.length === 0 ? (
                 <p className="px-2 pb-2 text-xs text-muted-foreground">
-                  Aún no hay etiquetas. Crea una abajo o en el panel lateral.
+                  Aún no hay etiquetas. Crea una abajo.
                 </p>
               ) : (
                 catalogLabels.map((item) => (
@@ -276,23 +306,46 @@ export function ChatHeader({
 
               <DropdownMenuSeparator />
 
-              <DropdownMenuItem onClick={onToggleBot} className="gap-2 cursor-pointer">
-                {botMuted ? (
-                  <>
-                    <PlayCircle className="h-4 w-4 text-primary" />
-                    Reactivar bot
-                  </>
-                ) : (
-                  <>
-                    <PauseCircle className="h-4 w-4 text-amber-700" />
-                    Pausar bot
-                  </>
-                )}
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={(e) => {
+                  e.preventDefault();
+                  setConfirmDeleteOpen(true);
+                }}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Eliminar conversación
               </DropdownMenuItem>
+
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
+
+      <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar esta conversación?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se borrarán el chat de {title} y todos sus mensajes. El cliente y sus solicitudes NO
+              se borran. Esta acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleDelete();
+              }}
+            >
+              {deleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Sí, eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </header>
   );
 }

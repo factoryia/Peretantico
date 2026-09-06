@@ -177,7 +177,7 @@ describe("chat behavior TDD regressions", () => {
     expect(decision.shouldBlock).toBe(true);
     expect(getUnsupportedIntentReply()).toBe(
       [
-        "En este chat solo puedo ayudarte a crear solicitudes de servicios de Pere Tantico Tequendo o consultar el estado de una solicitud (REQ-XXXXXX).",
+        "En este chat solo puedo ayudarte a crear solicitudes de servicios de Pere Tantico Tequendo o consultar el estado de una solicitud por su número de radicado (ej. 0001).",
         "",
         'Si quieres ver la lista, escribe "servicios".',
         "",

@@ -8,7 +8,7 @@ import {
   isRequestPaidToDistributor,
   resolveDistributorPaymentStatus,
 } from "./distributorPayments.helpers";
-import { requestRequiresFilingPhoto } from "./requests.helpers";
+import { nextApplicationNumber, requestRequiresFilingPhoto } from "./requests.helpers";
 // import { paginationOptsValidator } from "convex/server";
 
 function getNormalizedRequestReadState(request: Doc<"requests">) {
@@ -339,8 +339,7 @@ export const create = mutation({
     applicationNumber: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const randomDigits = Math.floor(100000 + Math.random() * 900000);
-    const applicationNumber = args.applicationNumber || `REQ-${randomDigits}`;
+    const applicationNumber = args.applicationNumber || (await nextApplicationNumber(ctx));
 
     const requestId = await ctx.db.insert("requests", {
       applicationNumber,
@@ -556,7 +555,11 @@ export const distributorUpdateRequest = mutation({
           storageId: v.id("_storage"),
           fileName: v.string(),
           mimeType: v.optional(v.string()),
-          kind: v.union(v.literal("delivery_radicado"), v.literal("delivery_photo")),
+          kind: v.union(
+            v.literal("delivery_radicado"),
+            v.literal("delivery_photo"),
+            v.literal("delivery_signed_document")
+          ),
         })
       )
     ),
@@ -582,9 +585,12 @@ export const distributorUpdateRequest = mutation({
 
     if (args.requestStatus === "Atendida") {
       const hasLegacyEvidence = !!args.evidenceStorageId;
-      const hasAnyDeliveryPhoto = deliveryAttachments.length > 0;
-      if (!hasLegacyEvidence && !hasAnyDeliveryPhoto) {
-        throw new Error("Debe adjuntar al menos una foto para marcar como completada");
+      // El documento firmado es opcional y no reemplaza la foto del recibido.
+      const hasDeliveryPhoto = deliveryAttachments.some(
+        (item) => item.kind === "delivery_radicado" || item.kind === "delivery_photo"
+      );
+      if (!hasLegacyEvidence && !hasDeliveryPhoto) {
+        throw new Error("Debe adjuntar la foto del recibido o de la entrega para marcar como completada");
       }
       if (requiresFilingPhoto) {
         const hasRadicado = deliveryAttachments.some((item) => item.kind === "delivery_radicado");
@@ -602,9 +608,11 @@ export const distributorUpdateRequest = mutation({
     }
 
     const radicadoAttachment = deliveryAttachments.find((item) => item.kind === "delivery_radicado");
+    const deliveryPhotoAttachment = deliveryAttachments.find((item) => item.kind === "delivery_photo");
     const primaryEvidenceId =
       args.evidenceStorageId ??
       radicadoAttachment?.storageId ??
+      deliveryPhotoAttachment?.storageId ??
       deliveryAttachments[0]?.storageId ??
       request.evidenceStorageId;
 

@@ -89,7 +89,7 @@ describe("deterministic request flow integration", () => {
         return Promise.resolve(null);
       }),
       runMutation: vi.fn().mockImplementation((_: unknown, mutationArgs: Record<string, unknown>) => {
-        if (mutationArgs?.applicationNumber) {
+        if (mutationArgs?.serviceId && mutationArgs?.applicantId) {
           createdPayload = mutationArgs;
           return Promise.resolve({ requestId: "request_created", applicationNumber: "REQ-777777" });
         }
@@ -148,7 +148,7 @@ describe("deterministic request flow integration", () => {
         return Promise.resolve(null);
       }),
       runMutation: vi.fn().mockImplementation((_: unknown, mutationArgs: Record<string, unknown>) => {
-        if (mutationArgs?.applicationNumber) {
+        if (mutationArgs?.serviceId && mutationArgs?.applicantId) {
           createdPayload = mutationArgs;
           return Promise.resolve({ requestId: "request_created", applicationNumber: "REQ-333333" });
         }

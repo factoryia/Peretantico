@@ -199,6 +199,8 @@ describe("getUnsupportedIntentReply", () => {
     
     expect(reply).toContain("solo puedo ayudarte");
     expect(reply).toContain("servicios de Pere Tantico");
-    expect(reply).toContain("REQ-");
+    // reproduces and protects: la numeración pasó de REQ-XXXXXX a consecutivos desde 0001
+    expect(reply).toContain("número de radicado");
+    expect(reply).not.toContain("REQ-");
   });
 });

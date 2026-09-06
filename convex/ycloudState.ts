@@ -139,6 +139,7 @@ export const addOutboundMessage = internalMutation({
         v.literal("document")
       )
     ),
+    replyToMessageId: v.optional(v.id("ycloudMessages")),
   },
   handler: async (ctx, args) => {
     const createdAt = Date.now();
@@ -150,6 +151,7 @@ export const addOutboundMessage = internalMutation({
       mediaUrl: args.mediaUrl,
       mediaStorageId: args.mediaStorageId,
       mediaType: args.mediaType,
+      replyToMessageId: args.replyToMessageId,
       createdAt,
     });
     return { messageId, createdAt };
@@ -209,6 +211,31 @@ export const listMessagesByContact = query({
       })
     );
     return resolved.reverse();
+  },
+});
+
+export const reactToMessage = mutation({
+  args: {
+    messageId: v.id("ycloudMessages"),
+    emoji: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("No autorizado");
+
+    const message = await ctx.db.get(args.messageId);
+    if (!message) throw new Error("Mensaje no encontrado");
+
+    const emoji = args.emoji.trim();
+    if (!emoji) throw new Error("Reacción vacía");
+
+    const previous = message.reactions ?? [];
+    const exists = previous.some((reaction) => reaction.emoji === emoji);
+    const reactions = exists
+      ? previous.filter((reaction) => reaction.emoji !== emoji)
+      : [...previous, { emoji, createdAt: Date.now() }];
+
+    await ctx.db.patch(args.messageId, { reactions });
   },
 });
 

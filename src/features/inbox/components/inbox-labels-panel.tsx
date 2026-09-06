@@ -15,11 +15,17 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { MoreHorizontal, Palette, Pencil, Plus, Search, Tag, Trash2 } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { MoreHorizontal, Palette, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 import {
   LABEL_COLOR_OPTIONS,
   defaultLabelColor,
@@ -57,6 +63,7 @@ export function InboxLabelsPanel({
   onUpdateLabel,
   onDeleteLabel,
 }: InboxLabelsPanelProps) {
+  const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
@@ -72,222 +79,236 @@ export function InboxLabelsPanel({
     return labels.filter((label) => label.name.toLowerCase().includes(query));
   }, [labels, search]);
 
+  const activeLabel = labels.find((label) => label.name === activeLabelFilter);
+  const isFiltered = activeLabelFilter !== "all";
+
   const openEdit = (label: InboxLabelRow) => {
+    setOpen(false);
     setEditDialog(label);
     setEditName(label.name);
   };
 
   const openColor = (label: InboxLabelRow) => {
+    setOpen(false);
     setColorDialog(label);
     setSelectedColor(label.color ?? defaultLabelColor(label.name));
   };
 
+  const selectLabel = (label: string) => {
+    onSelectLabel(label);
+    setOpen(false);
+  };
+
   return (
-    <div className="rounded-2xl border border-primary/15 bg-white p-3 shadow-sm">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-primary">
+    <>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={cn(
+              "h-8 w-full justify-start gap-1.5 rounded-lg px-2.5 text-xs font-medium",
+              isFiltered && "border-primary/30 bg-primary/5 text-primary"
+            )}
+            aria-label="Filtrar por etiqueta"
+          >
             <Tag className="h-3.5 w-3.5" />
-            Etiquetas
-          </div>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            {labels.length} creada{labels.length === 1 ? "" : "s"} · selecciona para filtrar
-          </p>
-        </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-8 rounded-xl border-primary/20 text-primary hover:bg-primary/5"
-          onClick={() => setShowCreate((value) => !value)}
-        >
-          <Plus className="mr-1 h-3.5 w-3.5" />
-          Nueva
-        </Button>
-      </div>
-
-      <div className="relative mb-3">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Buscar etiqueta..."
-          className="h-9 rounded-xl border-primary/10 bg-slate-50 pl-9 text-sm shadow-none"
-        />
-      </div>
-
-      {showCreate ? (
-        <div className="mb-3 space-y-2 rounded-2xl border border-primary/10 bg-primary/5 p-3">
-          <Input
-            value={newName}
-            onChange={(event) => setNewName(event.target.value)}
-            placeholder="Nombre de la etiqueta"
-            className="h-9 rounded-xl bg-white text-sm"
-            autoFocus
-          />
-          <div className="flex flex-wrap gap-2">
-            {LABEL_COLOR_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                aria-label={`Color ${option.id}`}
-                className={cn(
-                  "h-6 w-6 rounded-full border-2 transition-transform hover:scale-110",
-                  option.swatch,
-                  newColor === option.className ? "border-primary ring-2 ring-primary/30" : "border-white"
-                )}
-                onClick={() => setNewColor(option.className)}
-              />
-            ))}
-          </div>
-          <div className="flex justify-end gap-2">
+            <span className="max-w-[110px] truncate">
+              {activeLabel?.name ?? "Etiquetas"}
+            </span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-80 rounded-xl p-0 shadow-md">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+            <div>
+              <p className="text-sm font-medium">Etiquetas</p>
+              <p className="text-xs text-muted-foreground">
+                Filtra o crea una nueva
+              </p>
+            </div>
             <Button
               type="button"
+              size="sm"
               variant="ghost"
-              size="sm"
-              className="rounded-xl"
-              onClick={() => {
-                setShowCreate(false);
-                setNewName("");
-              }}
+              className="h-8 rounded-lg"
+              onClick={() => setShowCreate((value) => !value)}
             >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              className="rounded-xl"
-              onClick={() => {
-                void onCreateLabel(newName, newColor).then((ok) => {
-                  if (ok) {
-                    setNewName("");
-                    setShowCreate(false);
-                  }
-                });
-              }}
-            >
-              Crear etiqueta
+              <Plus className="h-3.5 w-3.5" />
+              Nueva
             </Button>
           </div>
-        </div>
-      ) : null}
 
-      <div className="max-h-52 space-y-1 overflow-y-auto pr-1">
-        <button
-          type="button"
-          onClick={() => onSelectLabel("all")}
-          className={cn(
-            "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
-            activeLabelFilter === "all"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "hover:bg-slate-50"
-          )}
-        >
-          <span className="font-medium">Todas las conversaciones</span>
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-xs font-semibold",
-              activeLabelFilter === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-            )}
-          >
-            {totalConversations}
-          </span>
-        </button>
-
-        {filteredLabels.map((label) => (
-          <div
-            key={label._id}
-            className={cn(
-              "group flex items-center gap-2 rounded-xl border px-2 py-1.5 transition-colors",
-              activeLabelFilter === label.name
-                ? "border-primary bg-primary/5 shadow-sm"
-                : "border-transparent hover:border-primary/10 hover:bg-slate-50"
-            )}
-          >
-            <button
-              type="button"
-              onClick={() => onSelectLabel(label.name)}
-              className="flex min-w-0 flex-1 items-center gap-2 py-1 text-left"
-            >
-              <span
-                className={cn("h-2.5 w-2.5 shrink-0 rounded-full", labelSwatchClass(label.name, label.color))}
+          {labels.length > 6 ? (
+            <div className="border-b border-border px-3 py-2">
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Buscar etiqueta"
+                className="h-8 rounded-lg text-sm"
               />
-              <span
-                className={cn(
-                  "min-w-0 flex-1 truncate text-sm font-medium",
-                  activeLabelFilter === label.name ? "text-primary" : "text-slate-700"
-                )}
-              >
-                {label.name}
-              </span>
-              <span
-                className={cn(
-                  "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                  activeLabelFilter === label.name
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-slate-100 text-slate-600"
-                )}
-              >
-                {label.conversationCount ?? 0}
-              </span>
-            </button>
+            </div>
+          ) : null}
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+          {showCreate ? (
+            <div className="space-y-2.5 border-b border-border px-3 py-3">
+              <Input
+                value={newName}
+                onChange={(event) => setNewName(event.target.value)}
+                placeholder="Nombre de la etiqueta"
+                className="h-8 rounded-lg text-sm"
+                autoFocus
+              />
+              <div className="flex flex-wrap gap-2">
+                {LABEL_COLOR_OPTIONS.map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-label={`Color ${option.id}`}
+                    className={cn(
+                      "h-5 w-5 rounded-full border transition-colors",
+                      option.swatch,
+                      newColor === option.className
+                        ? "border-foreground ring-2 ring-ring/40"
+                        : "border-transparent"
+                    )}
+                    onClick={() => setNewColor(option.className)}
+                  />
+                ))}
+              </div>
+              <div className="flex justify-end gap-2">
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 shrink-0 rounded-xl opacity-70 group-hover:opacity-100"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => {
+                    setShowCreate(false);
+                    setNewName("");
+                  }}
                 >
-                  <MoreHorizontal className="h-4 w-4" />
+                  Cancelar
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="rounded-2xl">
-                <DropdownMenuItem onClick={() => openEdit(label)}>
-                  <Pencil className="mr-2 h-4 w-4" />
-                  Editar
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openColor(label)}>
-                  <Palette className="mr-2 h-4 w-4" />
-                  Cambiar color
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onClick={() => void onDeleteLabel(label._id as Id<"inboxLabels">)}
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-8"
+                  onClick={() => {
+                    void onCreateLabel(newName, newColor).then((ok) => {
+                      if (ok) {
+                        setNewName("");
+                        setShowCreate(false);
+                      }
+                    });
+                  }}
                 >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Eliminar
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  Crear
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="max-h-64 overflow-y-auto p-1.5">
+            <button
+              type="button"
+              onClick={() => selectLabel("all")}
+              className={cn(
+                "flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
+                !isFiltered ? "bg-accent text-foreground" : "hover:bg-muted"
+              )}
+            >
+              <span>Todas</span>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {totalConversations}
+              </span>
+            </button>
+
+            {filteredLabels.map((label) => (
+              <div
+                key={label._id}
+                className={cn(
+                  "group flex items-center gap-1 rounded-lg px-1 py-0.5",
+                  activeLabelFilter === label.name && "bg-accent"
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => selectLabel(label.name)}
+                  className="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1.5 text-left"
+                >
+                  <span
+                    className={cn(
+                      "h-2 w-2 shrink-0 rounded-full",
+                      labelSwatchClass(label.name, label.color)
+                    )}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {label.name}
+                  </span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {label.conversationCount ?? 0}
+                  </span>
+                </button>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      <MoreHorizontal className="h-3.5 w-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => openEdit(label)}>
+                      <Pencil className="mr-2 h-4 w-4" />
+                      Editar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => openColor(label)}>
+                      <Palette className="mr-2 h-4 w-4" />
+                      Cambiar color
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onClick={() => void onDeleteLabel(label._id as Id<"inboxLabels">)}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Eliminar
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            ))}
+
+            {filteredLabels.length === 0 ? (
+              <p className="px-2 py-6 text-center text-xs text-muted-foreground">
+                {search.trim()
+                  ? "Ninguna etiqueta coincide."
+                  : "Aún no hay etiquetas."}
+              </p>
+            ) : null}
           </div>
-        ))}
+        </PopoverContent>
+      </Popover>
 
-        {filteredLabels.length === 0 ? (
-          <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-            {search.trim() ? "No hay etiquetas que coincidan con la búsqueda." : "Aún no hay etiquetas creadas."}
-          </p>
-        ) : null}
-      </div>
-
-      <Dialog open={!!editDialog} onOpenChange={(open) => !open && setEditDialog(null)}>
-        <DialogContent className="rounded-2xl sm:max-w-md">
+      <Dialog open={!!editDialog} onOpenChange={(next) => !next && setEditDialog(null)}>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Editar etiqueta</DialogTitle>
+            <DialogDescription>Cambia el nombre de esta etiqueta.</DialogDescription>
           </DialogHeader>
           <Input
             value={editName}
             onChange={(event) => setEditName(event.target.value)}
-            className="rounded-xl"
           />
           <DialogFooter>
-            <Button variant="outline" className="rounded-xl" onClick={() => setEditDialog(null)}>
+            <Button variant="outline" onClick={() => setEditDialog(null)}>
               Cancelar
             </Button>
             <Button
-              className="rounded-xl"
               onClick={() => {
                 if (!editDialog) return;
                 void onUpdateLabel({
@@ -302,39 +323,46 @@ export function InboxLabelsPanel({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!colorDialog} onOpenChange={(open) => !open && setColorDialog(null)}>
-        <DialogContent className="rounded-2xl sm:max-w-md">
+      <Dialog open={!!colorDialog} onOpenChange={(next) => !next && setColorDialog(null)}>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Cambiar color</DialogTitle>
+            <DialogDescription>Elige el color de esta etiqueta.</DialogDescription>
           </DialogHeader>
-          <div className="flex flex-wrap gap-3 py-2">
+          <div className="flex flex-wrap gap-3 py-1">
             {LABEL_COLOR_OPTIONS.map((option) => (
               <button
                 key={option.id}
                 type="button"
                 aria-label={`Color ${option.id}`}
                 className={cn(
-                  "h-8 w-8 rounded-full border-2 transition-transform hover:scale-110",
+                  "h-7 w-7 rounded-full border-2 transition-colors",
                   option.swatch,
-                  selectedColor === option.className ? "border-primary ring-2 ring-primary/30" : "border-white"
+                  selectedColor === option.className
+                    ? "border-foreground"
+                    : "border-transparent"
                 )}
                 onClick={() => setSelectedColor(option.className)}
               />
             ))}
           </div>
           {colorDialog ? (
-            <div className="rounded-xl border px-3 py-2 text-sm">
-              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", labelChipClass(colorDialog.name, selectedColor))}>
+            <div className="rounded-lg border border-border px-3 py-2 text-sm">
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-xs font-medium",
+                  labelChipClass(colorDialog.name, selectedColor)
+                )}
+              >
                 {colorDialog.name}
               </span>
             </div>
           ) : null}
           <DialogFooter>
-            <Button variant="outline" className="rounded-xl" onClick={() => setColorDialog(null)}>
+            <Button variant="outline" onClick={() => setColorDialog(null)}>
               Cancelar
             </Button>
             <Button
-              className="rounded-xl"
               onClick={() => {
                 if (!colorDialog) return;
                 void onUpdateLabel({
@@ -343,11 +371,11 @@ export function InboxLabelsPanel({
                 }).then(() => setColorDialog(null));
               }}
             >
-              Guardar color
+              Guardar
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

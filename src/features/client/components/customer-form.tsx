@@ -194,6 +194,9 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
           department: cleanValues.department,
           municipality: cleanValues.municipality,
           address: cleanValues.address,
+          // Sin esto el backend devolvía el perfil que ya tenía ese teléfono y
+          // el cliente nuevo nunca se creaba, sin mostrar ningún error.
+          failIfPhoneExists: true,
         });
         profileId = newId;
         toast.success("Cliente creado correctamente");
@@ -227,12 +230,12 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
         error,
         "Ocurrió un error al enviar el formulario. Inténtalo de nuevo."
       );
-      const isDuplicateDocument = errorMessage
-        .toLowerCase()
-        .includes("número de documento");
+      const lowerMessage = errorMessage.toLowerCase();
 
-      if (isDuplicateDocument) {
+      if (lowerMessage.includes("número de documento")) {
         form.setError("documentNumber", { type: "server", message: errorMessage });
+      } else if (lowerMessage.includes("teléfono")) {
+        form.setError("phoneNumber", { type: "server", message: errorMessage });
       }
 
       toast.error(

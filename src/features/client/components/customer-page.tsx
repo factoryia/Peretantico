@@ -1,72 +1,122 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { X, Plus, Search, Filter, Users } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Plus, Search, Users, X } from "lucide-react";
 import { type Customer, type FormMode } from "../types";
-// import { fetchProfiles } from "../utils/customer";
-import { CustomerCard } from "./customer-card";
+import { CustomerTable } from "./customer-table";
 import { CustomerFormDialog } from "./customer-dialog";
 import { Paginator } from "@/components/common/paginator";
-import { CustomerCardSkeleton } from "./skeletons/customer-card-skeleton";
-// import { fetchTaxonomyTerms } from "@/utils/global";
-// import { PROFILE_QUERY_KEY } from "../constants";
+import { CustomerTableSkeleton } from "./skeletons/customer-skeleton";
+import { departamento } from "../constants/colombia";
+import { fetchDocumentTypeTaxonomy } from "../utils/customer";
+
+function normalizeForSearch(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+const DOCUMENT_TYPES = fetchDocumentTypeTaxonomy();
 
 export default function CustomerManagementPage() {
-  // --- Estados locales ---
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentCustomer, setCurrentCustomer] = useState<Customer | undefined>(
     undefined
   );
   const [formMode, setFormMode] = useState<FormMode>("create");
-  const [filterName, setFilterName] = useState("");
+  const [search, setSearch] = useState("");
+  const [documentType, setDocumentType] = useState("all");
+  const [department, setDepartment] = useState("all");
+  const [municipality, setMunicipality] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [documentTypeOptions, setDocumentTypeOptions] = useState<
+    Array<{ id: string; name: string }>
+  >([]);
 
-  // --- Carga de taxonomías ---
-  // Eliminado: traducción del tipo de documento por nombre para evitar inconsistencias de valor
+  useEffect(() => {
+    void DOCUMENT_TYPES.then(setDocumentTypeOptions);
+  }, []);
 
-  // --- Carga de clientes desde el backend ---
   const profiles = useQuery(api.profiles.list, { customersOnly: true });
   const isLoadingCustomers = profiles === undefined;
 
-  // Filtrado y paginación en el cliente
+  const municipalities = useMemo(
+    () =>
+      departamento.find((item) => item.departamento === department)?.ciudades ??
+      [],
+    [department]
+  );
+
   const filteredCustomers = useMemo(() => {
     if (!profiles) return [];
-    return profiles.filter((profile) =>
-      profile.fullName.toLowerCase().includes(filterName.toLowerCase())
-    );
-  }, [profiles, filterName]);
+    const term = normalizeForSearch(search);
+    return profiles
+      .slice()
+      .sort((a, b) => (b._creationTime ?? 0) - (a._creationTime ?? 0))
+      .filter((profile) => {
+        if (documentType !== "all" && profile.documentType !== documentType) {
+          return false;
+        }
+        if (department !== "all" && profile.department !== department) {
+          return false;
+        }
+        if (municipality !== "all" && profile.municipality !== municipality) {
+          return false;
+        }
+        if (!term) return true;
+        return (
+          normalizeForSearch(profile.fullName).includes(term) ||
+          normalizeForSearch(profile.documentNumber ?? "").includes(term) ||
+          normalizeForSearch(profile.phoneNumber ?? "").includes(term) ||
+          normalizeForSearch(profile.email ?? "").includes(term)
+        );
+      });
+  }, [profiles, search, documentType, department, municipality]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, documentType, department, municipality, pageSize]);
 
   const totalCount = filteredCustomers.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   const customers: Customer[] = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
-    return filteredCustomers
-      .slice(start, start + pageSize)
-      .map((profile) => ({
-        id: profile._id,
-        fullName: profile.fullName,
-        documentType: profile.documentType,
-        documentNumber: profile.documentNumber,
-        phoneNumber: profile.phoneNumber,
-        email: profile.email || "",
-        department: profile.department || "",
-        municipality: profile.municipality || "",
-        address: profile.address || "",
-        photo_document: null,
-        attachments: [], // No attachments in list view for now
-      }));
+    return filteredCustomers.slice(start, start + pageSize).map((profile) => ({
+      id: profile._id,
+      fullName: profile.fullName,
+      documentType: profile.documentType,
+      documentNumber: profile.documentNumber,
+      phoneNumber: profile.phoneNumber,
+      email: profile.email || "",
+      department: profile.department || "",
+      municipality: profile.municipality || "",
+      address: profile.address || "",
+      photo_document: null,
+      attachments: [],
+    }));
   }, [filteredCustomers, currentPage, pageSize]);
 
-  console.log("CLIENTS: ", customers);
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    documentType !== "all" ||
+    department !== "all" ||
+    municipality !== "all";
 
-  // --- Acciones ---
   const handleCreateClick = () => {
     setCurrentCustomer(undefined);
     setFormMode("create");
@@ -85,141 +135,142 @@ export default function CustomerManagementPage() {
     setIsModalOpen(true);
   };
 
-  const clearFilters = () => setFilterName("");
+  const clearFilters = () => {
+    setSearch("");
+    setDocumentType("all");
+    setDepartment("all");
+    setMunicipality("all");
+  };
 
   return (
     <>
-      <div className="space-y-6 font-['Poppins',sans-serif]">
-        {/* Header Section */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border relative overflow-hidden border-l-4 border-l-blue-600">
-          {/* <div className="absolute top-0 left-0 w-1 h-full bg-blue-600" /> */}
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-blue-50 rounded-lg">
-              <Users className="h-6 w-6 text-blue-600" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-gray-900 tracking-tight">
-                Clientes
-              </h2>
-              <p className="text-sm text-gray-500 font-medium">
-                {isLoadingCustomers
-                  ? "Cargando..."
-                  : `${totalCount} solicitante(s) del servicio`}
-              </p>
-            </div>
+      <div className="space-y-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">Clientes</h2>
+            <p className="text-sm text-muted-foreground">
+              {isLoadingCustomers
+                ? "Cargando..."
+                : `${totalCount} solicitante${totalCount === 1 ? "" : "s"} del servicio`}
+            </p>
           </div>
+          <Button onClick={handleCreateClick} size="sm" className="h-9 w-full sm:w-auto">
+            <Plus className="h-4 w-4" />
+            Nuevo cliente
+          </Button>
+        </div>
 
-          <div className="flex gap-2 w-full sm:w-auto">
-            {filterName && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={clearFilters}
-                className="h-10 bg-white hover:bg-gray-50 border-gray-200 text-gray-700 px-4 rounded-lg font-semibold"
-              >
-                <X className="h-4 w-4 mr-2" />
-                Limpiar
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Nombre, documento, teléfono o correo"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="h-9 pl-9"
+              aria-label="Buscar cliente"
+            />
+          </div>
+          <Select value={documentType} onValueChange={setDocumentType}>
+            <SelectTrigger className="h-9">
+              <SelectValue placeholder="Tipo de documento" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos los documentos</SelectItem>
+              {documentTypeOptions.map((type) => (
+                <SelectItem key={type.id} value={type.id}>
+                  {type.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={department}
+            onValueChange={(value) => {
+              setDepartment(value);
+              setMunicipality("all");
+            }}
+          >
+            <SelectTrigger className="h-9">
+              <SelectValue placeholder="Departamento" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos los departamentos</SelectItem>
+              {departamento.map((item) => (
+                <SelectItem key={item.id} value={item.departamento}>
+                  {item.departamento}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={municipality}
+            onValueChange={setMunicipality}
+            disabled={department === "all"}
+          >
+            <SelectTrigger className="h-9">
+              <SelectValue placeholder="Municipio" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos los municipios</SelectItem>
+              {municipalities.map((city) => (
+                <SelectItem key={city} value={city}>
+                  {city}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {hasActiveFilters ? (
+          <Button variant="ghost" size="sm" className="h-8 px-2" onClick={clearFilters}>
+            <X className="h-3.5 w-3.5" />
+            Limpiar filtros
+          </Button>
+        ) : null}
+
+        {isLoadingCustomers ? (
+          <CustomerTableSkeleton />
+        ) : customers.length > 0 ? (
+          <div className="space-y-4">
+            <CustomerTable
+              customers={customers}
+              onView={handleViewClick}
+              onEdit={handleEditClick}
+            />
+            <Paginator
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+              pageSize={pageSize}
+              onPageSizeChange={setPageSize}
+            />
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-border py-16 text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
+              <Users className="h-5 w-5 text-muted-foreground" />
+            </div>
+            <h3 className="text-sm font-medium">No se encontraron clientes</h3>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">
+              {hasActiveFilters
+                ? "Ningún cliente coincide con los filtros actuales."
+                : "Aún no hay clientes registrados."}
+            </p>
+            {hasActiveFilters ? (
+              <Button variant="link" onClick={clearFilters} className="mt-2">
+                Limpiar filtros
+              </Button>
+            ) : (
+              <Button onClick={handleCreateClick} size="sm" className="mt-4">
+                <Plus className="h-4 w-4" />
+                Nuevo cliente
               </Button>
             )}
-            <Button
-              onClick={handleCreateClick}
-              size="sm"
-              className="h-10 bg-blue-600 hover:bg-blue-700 text-white shadow-sm px-4 rounded-lg font-semibold w-full sm:w-auto"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Nuevo Cliente
-            </Button>
           </div>
-        </div>
-
-        {/* Filters Section */}
-        <div className="bg-white p-6 rounded-3xl border space-y-4">
-          <div className="flex items-center gap-2 mb-2">
-            <Filter className="h-4 w-4 text-blue-500" />
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-              Filtrar Búsqueda
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-gray-500 ml-1">
-                NOMBRE COMPLETO
-              </Label>
-              <div className="relative group">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
-                <Input
-                  placeholder="Ej: Juan Pérez..."
-                  value={filterName}
-                  onChange={(e) => setFilterName(e.target.value)}
-                  className="pl-10 h-11 bg-gray-50/50 border-gray-100 rounded-xl focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* --- Listado --- */}
-        <div className="space-y-6">
-          {isLoadingCustomers ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
-              {Array.from({ length: pageSize }).map((_, index) => (
-                <CustomerCardSkeleton key={index} />
-              ))}
-            </div>
-          ) : customers.length > 0 ? (
-            <div className="space-y-6">
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
-                {customers.map((customer, index) => (
-                  <CustomerCard
-                    key={customer.id}
-                    customer={customer}
-                    index={index}
-                    onView={handleViewClick}
-                    onEdit={handleEditClick}
-                  />
-                ))}
-              </div>
-              <div className="bg-white p-6 border rounded-3xl">
-                <Paginator
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={setCurrentPage}
-                  pageSize={pageSize}
-                  onPageSizeChange={(size) => {
-                    setPageSize(size);
-                    setCurrentPage(1);
-                  }}
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="text-center py-20 bg-white rounded-xl border border-dashed border-gray-200">
-              <div className="p-4 bg-gray-50 rounded-full w-fit mx-auto mb-4">
-                <Search className="h-12 w-12 text-gray-300" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900">
-                No se encontraron clientes
-              </h3>
-              <p className="text-gray-500 max-w-xs mx-auto mt-2">
-                No hay clientes registrados que coincidan con los criterios de
-                búsqueda actuales.
-              </p>
-              {filterName && (
-                <Button
-                  variant="link"
-                  onClick={clearFilters}
-                  className="mt-4 text-blue-600 font-bold"
-                >
-                  Limpiar todos los filtros
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* --- Modal de formulario (crear, ver, editar) --- */}
       <CustomerFormDialog
         isOpen={isModalOpen}
         onOpenChange={setIsModalOpen}
