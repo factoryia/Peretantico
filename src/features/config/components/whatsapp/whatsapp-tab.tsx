@@ -178,7 +178,9 @@ export function WhatsappTab() {
                 {settings.receivingMessages ? "Recibiendo" : "Sin actividad registrada"}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Último envío aceptado por YCloud: {formatDate(settings.lastOutboundOkAt)}
+                {settings.lastOutboundOkAt
+                  ? `Último envío aceptado por YCloud: ${formatDate(settings.lastOutboundOkAt)}`
+                  : "Sin envíos registrados en las últimas 24 horas"}
               </p>
               <p className="text-xs text-muted-foreground">
                 Guardado por última vez: {formatDate(settings.updatedAt)}
