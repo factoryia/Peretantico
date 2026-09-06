@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildWebhookUrl,
+  resolveConnectionStatus,
   interpretVerifyResponse,
   maskSecret,
   normalizeWhatsappNumber,
@@ -78,5 +79,51 @@ describe("buildWebhookUrl", () => {
 
   it("devuelve null si no hay dominio configurado", () => {
     expect(buildWebhookUrl(undefined)).toBeNull();
+  });
+});
+
+// reproduces and protects: la etiqueta decía "Sin verificar" aunque WhatsApp
+// estuviera recibiendo y enviando mensajes, lo que confundía al dueño.
+describe("resolveConnectionStatus", () => {
+  it("no dice 'sin verificar' cuando ya hay mensajes reales moviéndose", () => {
+    const result = resolveConnectionStatus({
+      lastVerifyOk: null,
+      receivingMessages: true,
+      lastOutboundOkAt: null,
+    });
+    expect(result.status).toBe("funcionando");
+    expect(result.label).toBe("Funcionando");
+  });
+
+  it("también cuenta como funcionando si YCloud aceptó un envío", () => {
+    expect(
+      resolveConnectionStatus({
+        lastVerifyOk: null,
+        receivingMessages: false,
+        lastOutboundOkAt: Date.now(),
+      }).status
+    ).toBe("funcionando");
+  });
+
+  it("una prueba manual exitosa manda sobre todo lo demás", () => {
+    expect(
+      resolveConnectionStatus({ lastVerifyOk: true, receivingMessages: false }).status
+    ).toBe("verificada");
+  });
+
+  it("una prueba fallida se muestra aunque haya tráfico", () => {
+    expect(
+      resolveConnectionStatus({ lastVerifyOk: false, receivingMessages: true }).status
+    ).toBe("revisar");
+  });
+
+  it("solo dice 'sin verificar' cuando no hay ninguna evidencia", () => {
+    const result = resolveConnectionStatus({
+      lastVerifyOk: null,
+      receivingMessages: false,
+      lastOutboundOkAt: null,
+    });
+    expect(result.status).toBe("sin_verificar");
+    expect(result.detail).toContain("Probar conexión");
   });
 });

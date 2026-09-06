@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { resolveConnectionStatus } from "@convex/whatsappConfig.helpers";
 
 function readErrorMessage(error: unknown, fallback: string): string {
   if (error && typeof error === "object" && "data" in error) {
@@ -73,6 +74,12 @@ export function WhatsappTab() {
       </Card>
     );
   }
+
+  const connection = resolveConnectionStatus({
+    lastVerifyOk: settings.lastVerifyOk,
+    receivingMessages: settings.receivingMessages,
+    lastOutboundOkAt: settings.lastOutboundOkAt,
+  });
 
   const copyToClipboard = async (value: string, label: string) => {
     try {
@@ -136,18 +143,18 @@ export function WhatsappTab() {
                 </CardDescription>
               </div>
             </div>
-            {settings.lastVerifyOk === true ? (
-              <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
-                <CheckCircle2 className="mr-1 h-3 w-3" />
-                Conexión verificada
-              </Badge>
-            ) : settings.lastVerifyOk === false ? (
+            {connection.status === "revisar" ? (
               <Badge className="bg-red-100 text-red-800 hover:bg-red-100">
                 <AlertTriangle className="mr-1 h-3 w-3" />
-                Revisar conexión
+                {connection.label}
               </Badge>
+            ) : connection.status === "sin_verificar" ? (
+              <Badge variant="secondary">{connection.label}</Badge>
             ) : (
-              <Badge variant="secondary">Sin verificar</Badge>
+              <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
+                <CheckCircle2 className="mr-1 h-3 w-3" />
+                {connection.label}
+              </Badge>
             )}
           </div>
         </CardHeader>
@@ -159,9 +166,9 @@ export function WhatsappTab() {
                 Última verificación
               </p>
               <p className="mt-1 font-medium">{formatDate(settings.lastVerifiedAt)}</p>
-              {settings.lastVerifyMessage ? (
-                <p className="mt-1 text-xs text-muted-foreground">{settings.lastVerifyMessage}</p>
-              ) : null}
+              <p className="mt-1 text-xs text-muted-foreground">
+                {settings.lastVerifyMessage ?? connection.detail}
+              </p>
             </div>
             <div className="rounded-lg border bg-muted/30 p-3 text-sm">
               <p className="text-xs font-semibold uppercase text-muted-foreground">
@@ -171,6 +178,9 @@ export function WhatsappTab() {
                 {settings.receivingMessages ? "Recibiendo" : "Sin actividad registrada"}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
+                Último envío aceptado por YCloud: {formatDate(settings.lastOutboundOkAt)}
+              </p>
+              <p className="text-xs text-muted-foreground">
                 Guardado por última vez: {formatDate(settings.updatedAt)}
               </p>
             </div>
