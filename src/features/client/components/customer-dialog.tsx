@@ -3,6 +3,7 @@
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -68,7 +69,12 @@ export function CustomerFormDialog({
           mode === "view" ? "sm:max-w-[700px]" : "sm:max-w-[550px]"
         } max-h-[90vh] overflow-y-auto p-0 border-none bg-white`}
       >
-        {mode !== "view" && (
+        {mode === "view" ? (
+          <DialogHeader className="sr-only">
+            <DialogTitle>{getTitle()}</DialogTitle>
+            <DialogDescription>{getDescription()}</DialogDescription>
+          </DialogHeader>
+        ) : (
           <DialogHeader className="p-6 bg-white border-b border-gray-100 rounded-t-3xl">
             <div className="flex items-center gap-3">
               <div

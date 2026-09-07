@@ -54,4 +54,6 @@ const kimi = createOpenAI({
   },
 });
 
-export const kimiChatModel = kimi.chat(process.env.KIMI_MODEL ?? "kimi-k2.5");
+// Modelo por defecto. "kimi-k2.5" no existe en Moonshot: dejarlo aquí hacía que
+// el bot escalara cada conversación con "Not found the model".
+export const kimiChatModel = kimi.chat(process.env.KIMI_MODEL ?? "kimi-k2.6");

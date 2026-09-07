@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -10,9 +10,22 @@ interface DetailSectionCardProps {
   variant?: "default" | "muted";
 }
 
+function DetailSectionIcon({ icon: Icon }: { icon: LucideIcon | ReactNode }) {
+  if (isValidElement(Icon)) {
+    return Icon;
+  }
+
+  if (Icon) {
+    const Component = Icon as LucideIcon;
+    return <Component className="size-5 text-blue-600" />;
+  }
+
+  return null;
+}
+
 export function DetailSectionCard({
   title,
-  icon: Icon,
+  icon,
   children,
   className,
   variant = "default",
@@ -26,13 +39,7 @@ export function DetailSectionCard({
       )}
     >
       <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
-        {Icon ? (
-          typeof Icon === "function" ? (
-            <Icon className="size-5 text-blue-600" />
-          ) : (
-            Icon
-          )
-        ) : null}
+        {icon ? <DetailSectionIcon icon={icon} /> : null}
         <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
           {title}
         </h3>

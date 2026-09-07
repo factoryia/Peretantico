@@ -1,8 +1,14 @@
 import { ConvexError, v } from "convex/values";
-import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
+import {
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { internal } from "./_generated/api";
-import { requireAdmin } from "./authz";
 
 type MediaType = "image" | "video" | "audio" | "document";
 export type ContactPipelineStage = "visitante" | "en_proceso" | "solicitud";
@@ -404,6 +410,42 @@ export const updateLastMessage = internalMutation({
   },
 });
 
+async function requireInboxUser(ctx: QueryCtx) {
+  const userId = await getAuthUserId(ctx);
+  if (!userId) throw new ConvexError("No autorizado");
+  return userId;
+}
+
+async function deleteConversationRecords(ctx: MutationCtx, contactId: string) {
+  const conversations = await ctx.db
+    .query("conversations")
+    .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+    .collect();
+  for (const conversation of conversations) {
+    await ctx.db.delete(conversation._id);
+  }
+
+  const sessions = await ctx.db
+    .query("botSessions")
+    .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+    .collect();
+  for (const session of sessions) {
+    await ctx.db.delete(session._id);
+  }
+
+  const handoffs = await ctx.db
+    .query("ycloudHandoffs")
+    .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+    .collect();
+  for (const handoff of handoffs) {
+    await ctx.db.delete(handoff._id);
+  }
+
+  await ctx.scheduler.runAfter(0, internal.conversationState.purgeContactMessages, {
+    contactId,
+  });
+}
+
 /**
  * Borra por completo una conversación del inbox: el hilo, los mensajes, el
  * estado del bot y la pausa de handoff. No toca el perfil del cliente ni sus
@@ -412,42 +454,91 @@ export const updateLastMessage = internalMutation({
 export const deleteConversationForContact = mutation({
   args: { contactId: v.string() },
   handler: async (ctx, args) => {
-    await requireAdmin(ctx, "eliminar conversaciones");
+    await requireInboxUser(ctx);
 
     const contactId = args.contactId.trim();
     if (!contactId) throw new ConvexError("Conversación no válida.");
 
-    // Un mismo contacto puede tener varias filas de conversación (hilos).
+    await deleteConversationRecords(ctx, contactId);
+    return { ok: true };
+  },
+});
+
+/**
+ * Vacía el historial: borra los mensajes y deja la conversación en la lista
+ * para que el cliente pueda escribir de nuevo.
+ */
+export const clearConversationForContact = mutation({
+  args: { contactId: v.string() },
+  handler: async (ctx, args) => {
+    await requireInboxUser(ctx);
+
+    const contactId = args.contactId.trim();
+    if (!contactId) throw new ConvexError("Conversación no válida.");
+
+    const now = Date.now();
     const conversations = await ctx.db
       .query("conversations")
       .withIndex("by_contact", (q) => q.eq("contactId", contactId))
       .collect();
+
+    if (conversations.length === 0) {
+      throw new ConvexError("Conversación no encontrada.");
+    }
+
     for (const conversation of conversations) {
-      await ctx.db.delete(conversation._id);
+      await ctx.db.patch(conversation._id, {
+        lastMessagePreview: undefined,
+        lastMessageDirection: undefined,
+        updatedAt: now,
+      });
     }
 
-    const sessions = await ctx.db
-      .query("botSessions")
-      .withIndex("by_contact", (q) => q.eq("contactId", contactId))
-      .collect();
-    for (const session of sessions) {
-      await ctx.db.delete(session._id);
-    }
-
-    const handoffs = await ctx.db
-      .query("ycloudHandoffs")
-      .withIndex("by_contact", (q) => q.eq("contactId", contactId))
-      .collect();
-    for (const handoff of handoffs) {
-      await ctx.db.delete(handoff._id);
-    }
-
-    // Los mensajes pueden ser muchos: se borran por lotes en segundo plano.
     await ctx.scheduler.runAfter(0, internal.conversationState.purgeContactMessages, {
       contactId,
     });
 
     return { ok: true };
+  },
+});
+
+const EMPTY_DELETE_BATCH = 40;
+
+/**
+ * Elimina del inbox las conversaciones sin último mensaje (hilos vacíos).
+ */
+export const deleteEmptyConversations = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await requireInboxUser(ctx);
+
+    const recent = await ctx.db
+      .query("conversations")
+      .withIndex("by_last_message_at", (q) => q)
+      .order("desc")
+      .take(500);
+
+    const latestByContact = new Map<string, (typeof recent)[number]>();
+    for (const conversation of recent) {
+      const existing = latestByContact.get(conversation.contactId);
+      if (!existing || conversation.lastMessageAt > existing.lastMessageAt) {
+        latestByContact.set(conversation.contactId, conversation);
+      }
+    }
+
+    const emptyContactIds = Array.from(latestByContact.entries())
+      .filter(([, conversation]) => !conversation.lastMessagePreview?.trim())
+      .map(([contactId]) => contactId);
+
+    const batch = emptyContactIds.slice(0, EMPTY_DELETE_BATCH);
+    for (const contactId of batch) {
+      await deleteConversationRecords(ctx, contactId);
+    }
+
+    return {
+      deleted: batch.length,
+      remaining: emptyContactIds.length - batch.length,
+    };
   },
 });
 

@@ -4,15 +4,25 @@ import { useEffect, useMemo, useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { SidebarHeader } from "@/components/navigation/sidebar-header";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   ArrowLeft,
   CircleArrowUp,
+  Loader2,
   MessageSquare,
   Search,
+  Trash2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -40,8 +50,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { contactInitials, formatPhoneDisplay } from "../utils/format";
+import { formatPhoneDisplay } from "../utils/format";
 import { InboxLabelsPanel } from "../components/inbox-labels-panel";
+import { ContactAvatar } from "../components/contact-avatar";
 
 /* ─── helpers ─────────────────────────────────────────────── */
 
@@ -82,6 +93,10 @@ function ConversationSidebar({
   labelColorByName,
   onSelect,
   onToggleLabel,
+  onClearConversation,
+  onDeleteConversation,
+  onDeleteEmpty,
+  emptyCount,
   totalCount,
 }: {
   contacts: ContactRow[];
@@ -104,6 +119,10 @@ function ConversationSidebar({
   onDeleteLabel: (id: Id<"inboxLabels">) => Promise<void>;
   onSelect: (id: string) => void;
   onToggleLabel: (contactId: string, label: string) => void;
+  onClearConversation: (contact: ContactRow) => void;
+  onDeleteConversation: (contact: ContactRow) => void;
+  onDeleteEmpty: () => void;
+  emptyCount: number;
   totalCount: number;
 }) {
   const extraFilter = ATTENTION_FILTERS.find((filter) => filter.id === activeStateFilter);
@@ -141,7 +160,7 @@ function ConversationSidebar({
                 className={cn(
                   "min-w-0 flex-1 truncate rounded-lg px-1.5 py-1 text-xs font-medium transition-colors",
                   isActive
-                    ? "bg-foreground text-background"
+                    ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
@@ -163,6 +182,19 @@ function ConversationSidebar({
               onDeleteLabel={onDeleteLabel}
             />
           </div>
+
+          {emptyCount > 0 ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-8 shrink-0 rounded-lg px-2 text-xs text-muted-foreground hover:text-destructive"
+              onClick={onDeleteEmpty}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Vacías ({emptyCount})
+            </Button>
+          ) : null}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -233,6 +265,8 @@ function ConversationSidebar({
               catalogLabels={catalogLabels}
               onClick={() => onSelect(c.contactId)}
               onToggleLabel={(label) => onToggleLabel(c.contactId, label)}
+              onClear={() => onClearConversation(c)}
+              onDelete={() => onDeleteConversation(c)}
             />
           ))
         )}
@@ -368,7 +402,17 @@ export function InboxPage() {
   const updateInboxLabel = useMutation(api.conversationState.updateInboxLabel);
   const deleteInboxLabel = useMutation(api.conversationState.deleteInboxLabel);
   const updateContactInbox = useMutation(api.conversationState.updateContactInbox);
+  const clearConversation = useMutation(api.conversationState.clearConversationForContact);
+  const deleteConversation = useMutation(api.conversationState.deleteConversationForContact);
+  const deleteEmptyConversations = useMutation(api.conversationState.deleteEmptyConversations);
   const catalogLabels = useQuery(api.conversationState.listInboxLabels) ?? [];
+  const [pendingAction, setPendingAction] = useState<
+    | { type: "clear"; contact: ContactRow }
+    | { type: "delete"; contact: ContactRow }
+    | { type: "deleteEmpty" }
+    | null
+  >(null);
+  const [actionBusy, setActionBusy] = useState(false);
 
   const labelColorByName = useMemo(() => {
     const map = new Map<string, string | null | undefined>();
@@ -513,6 +557,49 @@ export function InboxPage() {
     }
   }
 
+  const emptyCount = useMemo(
+    () => filteredContacts.filter((contact) => !contact.lastMessage?.trim()).length,
+    [filteredContacts]
+  );
+
+  async function handleConfirmPendingAction() {
+    if (!pendingAction) return;
+    setActionBusy(true);
+    try {
+      if (pendingAction.type === "clear") {
+        await clearConversation({ contactId: pendingAction.contact.contactId });
+        toast.success("Mensajes eliminados");
+      } else if (pendingAction.type === "delete") {
+        const contactId = pendingAction.contact.contactId;
+        await deleteConversation({ contactId });
+        if (selectedContactId === contactId) {
+          setSelectedContactId(null);
+          setShowChat(false);
+        }
+        toast.success("Conversación eliminada");
+      } else {
+        const selectedWasEmpty = !activeContact?.lastMessage?.trim();
+        const result = await deleteEmptyConversations({});
+        if (selectedWasEmpty) {
+          setSelectedContactId(null);
+          setShowChat(false);
+        }
+        toast.success(
+          result.remaining > 0
+            ? `Se eliminaron ${result.deleted} vacías. Quedan ${result.remaining}; vuelve a pulsar para seguir.`
+            : result.deleted === 1
+              ? "Se eliminó 1 conversación vacía"
+              : `Se eliminaron ${result.deleted} conversaciones vacías`
+        );
+      }
+      setPendingAction(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo completar la acción");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   async function handleToggleBot() {
     if (!selectedContactId) return;
     try {
@@ -549,6 +636,10 @@ export function InboxPage() {
         if (isMobile) setShowChat(true);
       }}
       onToggleLabel={handleToggleLabel}
+      onClearConversation={(contact) => setPendingAction({ type: "clear", contact })}
+      onDeleteConversation={(contact) => setPendingAction({ type: "delete", contact })}
+      onDeleteEmpty={() => setPendingAction({ type: "deleteEmpty" })}
+      emptyCount={emptyCount}
       totalCount={(contacts ?? []).length}
     />
   );
@@ -567,15 +658,60 @@ export function InboxPage() {
     />
   );
 
+  const confirmDialog = (
+    <AlertDialog
+      open={pendingAction !== null}
+      onOpenChange={(open) => {
+        if (!open && !actionBusy) setPendingAction(null);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {pendingAction?.type === "clear"
+              ? "¿Vaciar esta conversación?"
+              : pendingAction?.type === "deleteEmpty"
+                ? "¿Eliminar conversaciones vacías?"
+                : "¿Eliminar esta conversación?"}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {pendingAction?.type === "clear"
+              ? `Se borrarán todos los mensajes de ${contactTitle(pendingAction.contact)}. El contacto se queda en la lista.`
+              : pendingAction?.type === "deleteEmpty"
+                ? `Se eliminarán ${emptyCount} conversación${emptyCount === 1 ? "" : "es"} sin mensajes. El cliente y sus solicitudes no se borran.`
+                : pendingAction?.type === "delete"
+                  ? `Se borrarán el chat de ${contactTitle(pendingAction.contact)} y todos sus mensajes. El cliente y sus solicitudes no se borran.`
+                  : ""}{" "}
+            Esta acción no se puede deshacer.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={actionBusy}>Cancelar</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={actionBusy}
+            className="bg-red-600 hover:bg-red-700"
+            onClick={(event) => {
+              event.preventDefault();
+              void handleConfirmPendingAction();
+            }}
+          >
+            {actionBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {pendingAction?.type === "clear" ? "Sí, vaciar" : "Sí, eliminar"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
   if (isMobile) {
     return (
-      <div className="flex h-full flex-col overflow-hidden">
-        <SidebarHeader title="Conversaciones" />
-        <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+      <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+        {confirmDialog}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {!showChat ? (
             sidebar
           ) : (
-            <div className="flex flex-1 min-h-0 flex-col">
+            <div className="flex min-h-0 flex-1 flex-col">
               <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-2">
                 <Button
                   variant="ghost"
@@ -587,11 +723,10 @@ export function InboxPage() {
                 </Button>
                 {activeContact ? (
                   <>
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">
-                        {contactInitials(contactTitle(activeContact))}
-                      </AvatarFallback>
-                    </Avatar>
+                    <ContactAvatar
+                      name={contactTitle(activeContact)}
+                      className="h-8 w-8"
+                    />
                     <span className="truncate text-sm font-medium">
                       {contactTitle(activeContact)}
                     </span>
@@ -607,9 +742,9 @@ export function InboxPage() {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
-      <SidebarHeader title="Conversaciones" />
-      <div className="flex min-h-0 flex-1 overflow-hidden border-t border-border">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-background">
+      {confirmDialog}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         {sidebar}
         {chat}
       </div>

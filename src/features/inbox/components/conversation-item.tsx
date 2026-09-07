@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bot, Check, CircleArrowUp, UserRound } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Bot, Check, CircleArrowUp, Eraser, Trash2, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { contactInitials, formatListTime, formatPhoneDisplay } from "../utils/format";
+import { formatListTime, formatPhoneDisplay } from "../utils/format";
+import { ContactAvatar } from "./contact-avatar";
 import { labelChipClass, PIPELINE_STAGE_META } from "../utils/labels";
 
 export type ContactRow = {
@@ -40,6 +40,8 @@ export function ConversationItem({
   catalogLabels,
   onClick,
   onToggleLabel,
+  onClear,
+  onDelete,
 }: {
   contact: ContactRow;
   isActive: boolean;
@@ -47,6 +49,8 @@ export function ConversationItem({
   catalogLabels: CatalogLabel[];
   onClick: () => void;
   onToggleLabel: (label: string) => void;
+  onClear: () => void;
+  onDelete: () => void;
 }) {
   const title = contactTitle(contact);
   const isUnread = contact.lastDirection === "INBOUND";
@@ -88,16 +92,7 @@ export function ConversationItem({
           isActive ? "bg-accent" : "bg-background hover:bg-muted/60"
         )}
       >
-        <Avatar className="mt-0.5 h-9 w-9 shrink-0">
-          <AvatarFallback
-            className={cn(
-              "text-xs font-medium",
-              isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-            )}
-          >
-            {contactInitials(title)}
-          </AvatarFallback>
-        </Avatar>
+        <ContactAvatar name={title} className="mt-0.5" />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
@@ -209,6 +204,29 @@ export function ConversationItem({
               );
             })
           )}
+          <div className="my-1 h-px bg-border" />
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
+            onClick={() => {
+              setMenu(null);
+              onClear();
+            }}
+          >
+            <Eraser className="h-4 w-4 text-muted-foreground" />
+            Vaciar mensajes
+          </button>
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-destructive hover:bg-destructive/10"
+            onClick={() => {
+              setMenu(null);
+              onDelete();
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+            Eliminar conversación
+          </button>
         </div>
       ) : null}
     </>

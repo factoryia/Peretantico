@@ -1,6 +1,8 @@
 import { ConvexError, v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { isServiceCustomerProfile } from "./profiles.helpers";
 
 function normalizePhoneDigits(input: string): string {
@@ -160,10 +162,187 @@ export const updateMe = mutation({
   },
 });
 
+async function collectBotApplicantsForProfile(
+  ctx: MutationCtx,
+  profileId: Id<"profiles">,
+  phoneNumber: string
+) {
+  const byId = new Map<Id<"botApplicants">, { _id: Id<"botApplicants">; contactId: string }>();
+  const add = (rows: Array<{ _id: Id<"botApplicants">; contactId: string }>) => {
+    for (const row of rows) byId.set(row._id, row);
+  };
+
+  add(
+    await ctx.db
+      .query("botApplicants")
+      .withIndex("by_profile", (q) => q.eq("profileId", profileId))
+      .collect()
+  );
+
+  for (const variant of phoneVariants(phoneNumber)) {
+    add(
+      await ctx.db
+        .query("botApplicants")
+        .withIndex("by_phone", (q) => q.eq("phoneNumber", variant))
+        .collect()
+    );
+    add(
+      await ctx.db
+        .query("botApplicants")
+        .withIndex("by_contact", (q) => q.eq("contactId", variant))
+        .collect()
+    );
+  }
+
+  return Array.from(byId.values());
+}
+
+async function deleteRequestTree(ctx: MutationCtx, requestId: Id<"requests">) {
+  const requestData = await ctx.db
+    .query("requestData")
+    .withIndex("by_request", (q) => q.eq("requestId", requestId))
+    .collect();
+  for (const row of requestData) {
+    await ctx.db.delete(row._id);
+  }
+
+  const attachments = await ctx.db
+    .query("attachments")
+    .withIndex("by_request", (q) => q.eq("requestId", requestId))
+    .collect();
+  for (const row of attachments) {
+    await ctx.db.delete(row._id);
+  }
+
+  const paymentLinks = await ctx.db
+    .query("paymentRequests")
+    .withIndex("by_request", (q) => q.eq("requestId", requestId))
+    .collect();
+  for (const row of paymentLinks) {
+    await ctx.db.delete(row._id);
+  }
+
+  const shareLinks = await ctx.db
+    .query("requestShareLinks")
+    .withIndex("by_request", (q) => q.eq("requestId", requestId))
+    .collect();
+  for (const row of shareLinks) {
+    await ctx.db.delete(row._id);
+  }
+
+  await ctx.db.delete(requestId);
+}
+
+async function deleteContactInbox(ctx: MutationCtx, contactId: string) {
+  const conversations = await ctx.db
+    .query("conversations")
+    .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+    .collect();
+  for (const row of conversations) {
+    await ctx.db.delete(row._id);
+  }
+
+  const sessions = await ctx.db
+    .query("botSessions")
+    .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+    .collect();
+  for (const row of sessions) {
+    await ctx.db.delete(row._id);
+  }
+
+  const handoffs = await ctx.db
+    .query("ycloudHandoffs")
+    .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+    .collect();
+  for (const row of handoffs) {
+    await ctx.db.delete(row._id);
+  }
+
+  await ctx.scheduler.runAfter(0, internal.conversationState.purgeContactMessages, {
+    contactId,
+  });
+}
+
 export const remove = mutation({
   args: { id: v.id("profiles") },
   handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("No autorizado");
+
+    const profile = await ctx.db.get(args.id);
+    if (!profile) throw new ConvexError("Cliente no encontrado");
+
+    if (profile.userId) {
+      const userRoles = await ctx.db
+        .query("userRoles")
+        .withIndex("by_user", (q) => q.eq("userId", profile.userId!))
+        .collect();
+      const roles = (
+        await Promise.all(userRoles.map((row) => ctx.db.get(row.roleId)))
+      )
+        .filter((role) => role !== null)
+        .map((role) => role.name);
+      const linkedDistributor = await ctx.db
+        .query("distributors")
+        .withIndex("by_userId", (q) => q.eq("userId", profile.userId!))
+        .first();
+      if (
+        !isServiceCustomerProfile({
+          roles,
+          linkedToDistributor: !!linkedDistributor,
+        })
+      ) {
+        throw new ConvexError("No se puede eliminar un usuario del equipo.");
+      }
+    }
+
+    const applicants = await collectBotApplicantsForProfile(
+      ctx,
+      args.id,
+      profile.phoneNumber
+    );
+    const contactIds = new Set<string>(
+      applicants.map((row) => row.contactId).filter(Boolean)
+    );
+    for (const variant of phoneVariants(profile.phoneNumber)) {
+      contactIds.add(variant);
+    }
+
+    const requests = await ctx.db
+      .query("requests")
+      .withIndex("by_applicant", (q) => q.eq("applicantId", args.id))
+      .collect();
+    for (const request of requests) {
+      await deleteRequestTree(ctx, request._id);
+    }
+
+    for (const contactId of contactIds) {
+      await deleteContactInbox(ctx, contactId);
+    }
+
+    const leftoverSessions = await ctx.db
+      .query("botSessions")
+      .withIndex("by_profile", (q) => q.eq("profileId", args.id))
+      .collect();
+    for (const session of leftoverSessions) {
+      await ctx.db.delete(session._id);
+    }
+
+    for (const applicant of applicants) {
+      const stillThere = await ctx.db.get(applicant._id);
+      if (stillThere) await ctx.db.delete(applicant._id);
+    }
+
+    const profileAttachments = await ctx.db
+      .query("attachments")
+      .withIndex("by_profile", (q) => q.eq("profileId", args.id))
+      .collect();
+    for (const attachment of profileAttachments) {
+      await ctx.db.delete(attachment._id);
+    }
+
     await ctx.db.delete(args.id);
+    return { ok: true };
   },
 });
 

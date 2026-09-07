@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "convex/react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
+import type { Id } from "../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,6 +17,8 @@ import { Plus, Search, Users, X } from "lucide-react";
 import { type Customer, type FormMode } from "../types";
 import { CustomerTable } from "./customer-table";
 import { CustomerFormDialog } from "./customer-dialog";
+import { AlertModal } from "@/components/common/alert-modal";
+import { toast } from "sonner";
 import { Paginator } from "@/components/common/paginator";
 import { CustomerTableSkeleton } from "./skeletons/customer-skeleton";
 import { departamento } from "../constants/colombia";
@@ -46,6 +49,9 @@ export default function CustomerManagementPage() {
   const [documentTypeOptions, setDocumentTypeOptions] = useState<
     Array<{ id: string; name: string }>
   >([]);
+  const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const removeCustomer = useMutation(api.profiles.remove);
 
   useEffect(() => {
     void DOCUMENT_TYPES.then(setDocumentTypeOptions);
@@ -135,6 +141,30 @@ export default function CustomerManagementPage() {
     setIsModalOpen(true);
   };
 
+  const handleDeleteClick = (customer: Customer) => {
+    setCustomerToDelete(customer);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!customerToDelete) return;
+    startTransition(async () => {
+      try {
+        await removeCustomer({ id: customerToDelete.id as Id<"profiles"> });
+        toast.success("Cliente eliminado");
+        if (currentCustomer?.id === customerToDelete.id) {
+          setIsModalOpen(false);
+          setCurrentCustomer(undefined);
+        }
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "No se pudo eliminar el cliente"
+        );
+      } finally {
+        setCustomerToDelete(null);
+      }
+    });
+  };
+
   const clearFilters = () => {
     setSearch("");
     setDocumentType("all");
@@ -144,6 +174,19 @@ export default function CustomerManagementPage() {
 
   return (
     <>
+      <AlertModal
+        open={customerToDelete !== null}
+        isSubmitting={isPending}
+        description={
+          customerToDelete
+            ? `Se eliminará por completo a ${customerToDelete.fullName || "este cliente"}: perfil, solicitudes, chat de WhatsApp y datos del bot. Esta acción no se puede deshacer.`
+            : "Se eliminará el cliente seleccionado."
+        }
+        onSubmit={handleConfirmDelete}
+        onOpenChange={(open) => {
+          if (!open && !isPending) setCustomerToDelete(null);
+        }}
+      />
       <div className="space-y-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -237,6 +280,7 @@ export default function CustomerManagementPage() {
               customers={customers}
               onView={handleViewClick}
               onEdit={handleEditClick}
+              onDelete={handleDeleteClick}
             />
             <Paginator
               currentPage={currentPage}

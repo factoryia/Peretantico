@@ -1,6 +1,6 @@
 "use client";
 
-import { Edit, Eye, MoreHorizontal } from "lucide-react";
+import { Edit, Eye, MoreHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -15,6 +15,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Customer } from "../types";
@@ -32,12 +33,14 @@ interface CustomerTableProps {
   customers: Customer[];
   onView: (customer: Customer) => void;
   onEdit: (customer: Customer) => void;
+  onDelete: (customer: Customer) => void;
 }
 
 export function CustomerTable({
   customers,
   onView,
   onEdit,
+  onDelete,
 }: CustomerTableProps) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
@@ -116,6 +119,14 @@ export function CustomerTable({
                     <DropdownMenuItem onClick={() => onEdit(customer)}>
                       <Edit className="h-4 w-4" />
                       Editar
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onClick={() => onDelete(customer)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Eliminar
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

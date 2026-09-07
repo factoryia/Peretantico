@@ -5,9 +5,10 @@ import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ContactAvatar } from "./contact-avatar";
 import {
   Check,
+  Eraser,
   Loader2,
   MoreVertical,
   PauseCircle,
@@ -18,7 +19,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { labelChipClass, PIPELINE_STAGE_META } from "../utils/labels";
-import { contactInitials } from "../utils/format";
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -56,6 +56,7 @@ export function ChatHeader({
   onToggleBot,
   onAddLabel,
   onDeleted,
+  onCleared,
 }: {
   contactId: string;
   title: string;
@@ -70,12 +71,16 @@ export function ChatHeader({
   onToggleBot: () => void;
   onAddLabel: (name: string, color?: string) => Promise<boolean>;
   onDeleted?: () => void;
+  onCleared?: () => void;
 }) {
   const updateContactInbox = useMutation(api.conversationState.updateContactInbox);
   const deleteConversation = useMutation(api.conversationState.deleteConversationForContact);
+  const clearConversation = useMutation(api.conversationState.clearConversationForContact);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [nameDraft, setNameDraft] = useState(resolvedName ?? "");
   const [localLabels, setLocalLabels] = useState(labels);
   const [newLabelName, setNewLabelName] = useState("");
@@ -146,14 +151,25 @@ export function ChatHeader({
     }
   }
 
+  async function handleClear() {
+    setClearing(true);
+    try {
+      await clearConversation({ contactId });
+      toast.success("Mensajes eliminados");
+      setConfirmClearOpen(false);
+      setMenuOpen(false);
+      onCleared?.();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo vaciar la conversación");
+    } finally {
+      setClearing(false);
+    }
+  }
+
   return (
     <header className="shrink-0 border-b border-border bg-background px-3 py-2.5 md:px-4">
       <div className="flex items-center gap-3">
-        <Avatar className="h-9 w-9 shrink-0">
-          <AvatarFallback className="bg-primary text-xs font-medium text-primary-foreground">
-            {contactInitials(title)}
-          </AvatarFallback>
-        </Avatar>
+        <ContactAvatar name={title} />
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{title}</p>
@@ -307,6 +323,15 @@ export function ChatHeader({
               <DropdownMenuSeparator />
 
               <DropdownMenuItem
+                onSelect={(e) => {
+                  e.preventDefault();
+                  setConfirmClearOpen(true);
+                }}
+              >
+                <Eraser className="mr-2 h-4 w-4" />
+                Vaciar mensajes
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 variant="destructive"
                 onSelect={(e) => {
                   e.preventDefault();
@@ -321,6 +346,31 @@ export function ChatHeader({
           </DropdownMenu>
         </div>
       </div>
+
+      <AlertDialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Vaciar esta conversación?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se borrarán todos los mensajes de {title}. El contacto se queda en la lista.
+              Esta acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={clearing}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={clearing}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleClear();
+              }}
+            >
+              {clearing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Sí, vaciar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <AlertDialogContent>
