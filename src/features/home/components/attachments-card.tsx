@@ -48,21 +48,21 @@ export function AttachmentsCard({ attachments = [], groups, type }: AttachmentsC
         : [];
 
   return (
-    <div className="bg-white overflow-hidden h-full px-6 py-7 border-b">
-      <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 pb-4">
-        <FolderOpen className="w-5 h-5 text-blue-600" />
+    <div className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden h-full p-5 shadow-xs">
+      <div className="text-slate-500 text-[11px] uppercase tracking-wider font-bold flex items-center gap-2.5 pb-3 mb-4 border-b border-slate-100">
+        <FolderOpen className="w-4 h-4 text-sky-600" />
         {renderTitle()}
       </div>
       <div>
         {resolvedGroups.length === 0 ? (
-          <p className="text-gray-400 text-sm text-center italic py-4">
+          <p className="text-slate-400 text-sm text-center italic py-4">
             No hay documentos adjuntos.
           </p>
         ) : (
           <div className="flex flex-col gap-3">
             {resolvedGroups.map((group) => (
-              <div key={group.key} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <div key={group.key} className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   {group.title}
                 </div>
                 <div className="flex flex-col gap-2">
@@ -70,7 +70,7 @@ export function AttachmentsCard({ attachments = [], groups, type }: AttachmentsC
                     <Button
                       key={attachment.id ?? `${group.key}-${index}`}
                       variant="outline"
-                      className="w-full justify-between h-auto py-3 px-4 bg-white group hover:border-blue-500 hover:text-blue-600"
+                      className="w-full justify-between h-auto py-2.5 px-3.5 group hover:border-sky-300 hover:text-sky-700"
                       asChild
                     >
                       <a
@@ -82,7 +82,7 @@ export function AttachmentsCard({ attachments = [], groups, type }: AttachmentsC
                         <span className="truncate mr-2 font-normal">
                           {attachment.label}
                         </span>
-                        <ExternalLink className="w-4 h-4 text-gray-400 group-hover:text-blue-600 shrink-0" />
+                        <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-sky-600 shrink-0" />
                       </a>
                     </Button>
                   ))}

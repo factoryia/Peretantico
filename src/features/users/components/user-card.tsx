@@ -4,13 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { motion } from "framer-motion";
-import {
-  Edit,
-  Trash2,
-  Mail,
-  Calendar,
-  Key,
-} from "lucide-react";
+import { Edit, Trash2, Mail, Calendar, Key } from "lucide-react";
 import type { AuthUser } from "../types";
 import { UserRoleBadge } from "./user-role-badge";
 
@@ -52,34 +46,32 @@ export function UserCard({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
-        duration: 0.3,
-        delay: Math.min(index * 0.05, 0.5),
+        duration: 0.25,
+        delay: Math.min(index * 0.05, 0.4),
         ease: "easeOut",
       }}
       className="h-full"
     >
-      <Card className="group relative overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-white h-full flex flex-col">
-        {/* Decorative background element */}
-        <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-32 h-32 bg-blue-50/50 rounded-full blur-3xl group-hover:bg-blue-100/50 transition-colors" />
+      <Card className="group relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 h-full flex flex-col">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-32 h-32 bg-sky-100/60 rounded-full blur-3xl group-hover:bg-sky-200/60 transition-colors"
+        />
 
-        <CardHeader className="pb-4 relative">
+        <CardHeader className="pb-3 relative">
           <div className="flex items-start justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="relative">
-                <Avatar className="h-14 w-14 border-2 border-white shadow-md ring-1 ring-gray-100">
-                  <AvatarImage
-                    src={user.image || `https://api.dicebear.com/7.x/initials/svg?seed=${user.name}&backgroundColor=3b82f6,6366f1,8b5cf6&fontFamily=Poppins`}
-                  />
-                  <AvatarFallback className="bg-linear-to-br from-blue-500 to-indigo-600 text-white font-semibold">
-                    {getInitials(user.name)}
-                  </AvatarFallback>
-                </Avatar>
-              </div>
+            <div className="flex items-center space-x-3.5">
+              <Avatar className="h-12 w-12 ring-1 ring-sky-200">
+                <AvatarImage src={user.image} alt={user.name} />
+                <AvatarFallback className="bg-gradient-to-br from-sky-50 to-sky-100 text-sky-700 font-semibold text-sm">
+                  {getInitials(user.name)}
+                </AvatarFallback>
+              </Avatar>
               <div className="flex-1 min-w-0">
-                <h3 className="font-bold text-base text-gray-900 group-hover:text-blue-600 transition-colors line-clamp-1">
+                <h3 className="font-semibold text-base text-slate-900 group-hover:text-sky-700 transition-colors line-clamp-1">
                   {user.name}
                 </h3>
-                <div className="mt-0.5">
+                <div className="mt-1">
                   <UserRoleBadge role={user.role} />
                 </div>
               </div>
@@ -89,11 +81,10 @@ export function UserCard({
 
         <CardContent className="space-y-4 relative flex-1 flex flex-col justify-between">
           <div className="space-y-3">
-            {/* Contact Group */}
-            <div className="rounded-xl bg-gray-50/50 p-3 space-y-2 border border-gray-100/50">
-              <div className="flex items-center text-xs text-gray-600">
-                <div className="p-1.5 bg-white rounded-lg shadow-2xs mr-2 text-blue-500">
-                  <Mail className="h-3 w-3" />
+            <div className="rounded-xl surface-panel p-3 space-y-2">
+              <div className="flex items-center text-xs text-slate-700">
+                <div className="p-1.5 bg-sky-50 border border-sky-200/70 rounded-lg mr-2.5 text-sky-700">
+                  <Mail className="h-3.5 w-3.5" />
                 </div>
                 <span className="truncate flex-1 font-medium">
                   {user.email}
@@ -101,33 +92,32 @@ export function UserCard({
               </div>
             </div>
 
-            <div className="flex items-center text-[10px] font-medium text-gray-400">
-              <Calendar className="mr-1.5 h-3 w-3" />
+            <div className="flex items-center text-[11px] font-medium text-slate-500">
+              <Calendar className="mr-1.5 h-3.5 w-3.5" />
               Creado: {formatDate(user.createdAt)}
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex gap-2 pt-4">
+          <div className="flex gap-2 pt-2">
             <Button
-              variant="secondary"
-              className="flex-1 h-9 bg-gray-50 hover:bg-amber-50 hover:text-amber-600 text-gray-600 border-none rounded-lg transition-colors font-semibold text-xs"
+              variant="outline"
+              className="flex-1 h-9 text-xs font-semibold"
               onClick={() => onEdit(user)}
             >
               <Edit className="mr-1.5 h-3.5 w-3.5" />
               Editar
             </Button>
             <Button
-              variant="secondary"
-              className="h-9 w-9 p-0 bg-gray-50 hover:bg-blue-50 hover:text-blue-600 text-gray-600 border-none rounded-lg transition-colors"
+              variant="outline"
+              className="h-9 w-9 p-0 hover:text-sky-700 hover:border-sky-300 hover:bg-sky-50"
               title="Cambiar Contraseña"
               onClick={() => onChangePassword(user)}
             >
               <Key className="h-3.5 w-3.5" />
             </Button>
             <Button
-              variant="secondary"
-              className="h-9 w-9 p-0 bg-gray-50 hover:bg-red-50 hover:text-red-500 text-gray-600 border-none rounded-lg transition-colors"
+              variant="outline"
+              className="h-9 w-9 p-0 hover:text-rose-700 hover:border-rose-300 hover:bg-rose-50"
               onClick={() => onDelete(user)}
             >
               <Trash2 className="h-3.5 w-3.5" />

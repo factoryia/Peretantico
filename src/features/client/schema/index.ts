@@ -3,6 +3,7 @@ import { z } from "zod";
 export const customerSchema = z.object({
   fullName: z
     .string()
+    .trim()
     .min(1, "El nombre completo es requerido")
     .max(100, "Máximo 100 caracteres"),
   documentType: z
@@ -14,14 +15,17 @@ export const customerSchema = z.object({
     ),
   documentNumber: z
     .string()
+    .trim()
     .min(1, "El número de documento es requerido")
-    .max(15, "Máximo 15 caracteres"),
+    .max(20, "Máximo 20 caracteres"),
   phoneNumber: z
     .string()
+    .trim()
     .min(1, "El teléfono es requerido")
-    .max(15, "Máximo 15 caracteres"),
+    .max(20, "Máximo 20 caracteres"),
   email: z
     .string()
+    .trim()
     .email("Correo electrónico inválido")
     .max(100, "Máximo 100 caracteres")
     .or(z.literal(""))
@@ -31,6 +35,7 @@ export const customerSchema = z.object({
   municipality: z.string().min(1, "El municipio es requerido"),
   address: z
     .string()
+    .trim()
     .min(1, "La dirección es requerida")
     .max(200, "Máximo 200 caracteres"),
   photo_document: z

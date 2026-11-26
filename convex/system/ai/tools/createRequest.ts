@@ -26,7 +26,17 @@ export function buildCompletionThreadTitles(args: {
 function hasMeaningfulValue(value: unknown): boolean {
   if (value === null || value === undefined) return false;
   if (typeof value === "string") return value.trim().length > 0;
+  if (Array.isArray(value)) return value.length > 0;
   return true;
+}
+
+function isTransferPaymentMethod(method?: string | null): boolean {
+  const normalized = String(method ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+  return normalized === "transfer" || normalized === "transferencia";
 }
 
 export const createRequest = createTool({
@@ -87,24 +97,13 @@ export const createRequest = createTool({
     additionalProperties: false,
   }),
   handler: async (ctx, args) => {
-    // Validate required fields before processing
-    const paymentMethod = (args.paymentMethod ?? "").trim().toLowerCase();
     const validPaymentMethods = ["efectivo", "transferencia", "contraentrega", "cash", "transfer", "card", "delivery"];
-    if (!paymentMethod || !validPaymentMethods.includes(paymentMethod)) {
+    const argPaymentMethod = (args.paymentMethod ?? "").trim().toLowerCase();
+    if (argPaymentMethod && !validPaymentMethods.includes(argPaymentMethod)) {
       return {
         ok: false,
         message: "Antes de crear la solicitud, debes indicar el método de pago: efectivo, transferencia o contraentrega.",
         missingPaymentMethod: true,
-      };
-    }
-
-    // Validate address is provided
-    const address = (args.address ?? "").trim();
-    if (!address) {
-      return {
-        ok: false,
-        message: "Antes de crear la solicitud, necesito confirmar tu dirección de entrega. ¿Cuál es tu dirección y municipio?",
-        missingAddress: true,
       };
     }
 
@@ -398,33 +397,46 @@ export const createRequest = createTool({
       }
     }
 
-    const resolvedPaymentMethod = paymentMethod || flowState?.paymentDraft?.method || undefined;
+    const resolvedPaymentMethod =
+      (argPaymentMethod || String(flowState?.paymentDraft?.method ?? "").trim().toLowerCase()) || undefined;
+    const isTransfer = isTransferPaymentMethod(resolvedPaymentMethod);
 
     for (const a of args.attachments || []) {
-      const url = String(a.url ?? "").trim();
+      let url = String(a.url ?? "").trim();
       const fileName = String(a.fileName ?? "").trim();
-      // Use storageId directly if provided - the file was already downloaded when message arrived
-      if (a.storageId) {
+      const storageId = a.storageId?.trim();
+      if (storageId) {
+        if (!url) {
+          url = (await storageCtx.storage.getUrl(storageId as Id<"_storage">)) ?? "";
+        }
         normalizedAttachments.push({
           fileName: fileName || "Adjunto",
-          url: url || "",
-          storageId: a.storageId,
-          kind: deterministicEnabled && resolvedPaymentMethod === "transfer" ? "payment_receipt" : "evidence",
+          url,
+          storageId,
+          kind: deterministicEnabled && isTransfer ? "payment_receipt" : "evidence",
         });
         continue;
       }
-      // No storageId and no URL - skip or error
+      if (!url) continue;
       normalizedAttachments.push({
         fileName: fileName || "Adjunto",
-        url: url || "",
+        url,
         storageId: "",
-        kind: deterministicEnabled && resolvedPaymentMethod === "transfer" ? "payment_receipt" : "evidence",
+        kind: deterministicEnabled && isTransfer ? "payment_receipt" : "evidence",
       });
     }
 
     const collectedData = Object.fromEntries(normalizedData.map((item) => [item.fieldId, item.value]));
     const profile = await ctx.runQuery(anyApi.profiles.get, { id: applicantId });
     const chosenAddress = (args.address ?? profile?.address ?? "").trim();
+
+    if (deterministicEnabled && !chosenAddress) {
+      return {
+        ok: false,
+        message: "Antes de crear la solicitud, necesito confirmar tu dirección de entrega. ¿Cuál es tu dirección y municipio?",
+        missingAddress: true,
+      };
+    }
 
     const flow = resolveRequestFlow({
       workflowMode: service.workflowMode,
@@ -436,11 +448,15 @@ export const createRequest = createTool({
       addressConfirmed: Boolean(chosenAddress),
       paymentMethod: resolvedPaymentMethod,
       receiptAttachmentIds: normalizedAttachments.filter((item) => item.kind === "payment_receipt").map((item) => item.storageId).filter(Boolean) as string[],
-      adminValidationStatus: deterministicEnabled && resolvedPaymentMethod === "transfer" ? "pending" : "not_required",
+      adminValidationStatus: deterministicEnabled && isTransfer ? "pending" : "not_required",
     });
 
     if (flow.stage === "payment") {
-      return { ok: false, message: "Antes de terminar, necesito que elijas un método de pago." };
+      return {
+        ok: false,
+        message: "Antes de crear la solicitud, debes indicar el método de pago: efectivo, transferencia o contraentrega.",
+        missingPaymentMethod: true,
+      };
     }
 
     if (flow.stage === "receipt") {

@@ -133,25 +133,25 @@ export function WhatsappTab() {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-green-50 p-2.5">
-                <MessageCircle className="h-5 w-5 text-green-600" />
+              <div className="rounded-xl bg-emerald-50 p-2.5 ring-1 ring-emerald-200/70">
+                <MessageCircle className="h-5 w-5 text-emerald-700" />
               </div>
               <div>
-                <CardTitle className="text-lg">Conexión de WhatsApp</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-base font-semibold text-slate-900">Conexión de WhatsApp</CardTitle>
+                <CardDescription className="text-xs text-slate-500 mt-0.5">
                   Cambie el número o la llave de YCloud sin ayuda técnica.
                 </CardDescription>
               </div>
             </div>
             {connection.status === "revisar" ? (
-              <Badge className="bg-red-100 text-red-800 hover:bg-red-100">
+              <Badge className="border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">
                 <AlertTriangle className="mr-1 h-3 w-3" />
                 {connection.label}
               </Badge>
             ) : connection.status === "sin_verificar" ? (
               <Badge variant="secondary">{connection.label}</Badge>
             ) : (
-              <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
+              <Badge className="border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
                 <CheckCircle2 className="mr-1 h-3 w-3" />
                 {connection.label}
               </Badge>
@@ -160,29 +160,29 @@ export function WhatsappTab() {
         </CardHeader>
 
         <CardContent className="space-y-6">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-              <p className="text-xs font-semibold uppercase text-muted-foreground">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="surface-panel rounded-xl p-3.5 text-sm">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Última verificación
               </p>
-              <p className="mt-1 font-medium">{formatDate(settings.lastVerifiedAt)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 font-semibold text-slate-900">{formatDate(settings.lastVerifiedAt)}</p>
+              <p className="mt-1 text-xs text-slate-600">
                 {settings.lastVerifyMessage ?? connection.detail}
               </p>
             </div>
-            <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-              <p className="text-xs font-semibold uppercase text-muted-foreground">
+            <div className="surface-panel rounded-xl p-3.5 text-sm">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Mensajes entrantes
               </p>
-              <p className="mt-1 font-medium">
+              <p className="mt-1 font-semibold text-slate-900">
                 {settings.receivingMessages ? "Recibiendo" : "Sin actividad registrada"}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-slate-600">
                 {settings.lastOutboundOkAt
                   ? `Último envío aceptado por YCloud: ${formatDate(settings.lastOutboundOkAt)}`
                   : "Sin envíos registrados en las últimas 24 horas"}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Guardado por última vez: {formatDate(settings.updatedAt)}
               </p>
             </div>
@@ -281,12 +281,12 @@ export function WhatsappTab() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-blue-50 p-2.5">
-              <ShieldCheck className="h-5 w-5 text-blue-600" />
+            <div className="rounded-xl bg-sky-50 p-2.5 ring-1 ring-sky-200/70">
+              <ShieldCheck className="h-5 w-5 text-sky-700" />
             </div>
             <div>
-              <CardTitle className="text-lg">Qué pegar en YCloud</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-base font-semibold text-slate-900">Qué pegar en YCloud</CardTitle>
+              <CardDescription className="text-xs text-slate-500 mt-0.5">
                 En YCloud, cree un webhook y pegue esta dirección.
               </CardDescription>
             </div>
@@ -295,7 +295,7 @@ export function WhatsappTab() {
         <CardContent className="space-y-3">
           {settings.webhookUrl ? (
             <div className="flex flex-wrap items-center gap-2">
-              <code className="flex-1 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-xs">
+              <code className="flex-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-sky-700 font-mono">
                 {settings.webhookUrl}
               </code>
               <Button

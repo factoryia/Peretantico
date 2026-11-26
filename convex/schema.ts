@@ -301,6 +301,10 @@ export default defineSchema({
     needsHuman: v.optional(v.boolean()),
     escalationReason: v.optional(v.string()),
     escalatedAt: v.optional(v.number()),
+    // Asignación de asesor humano para atender la conversación desde el inbox.
+    assignedUserId: v.optional(v.id("users")),
+    assignedUserName: v.optional(v.string()),
+    assignedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
@@ -383,6 +387,7 @@ export default defineSchema({
     batchedMediaIds: v.optional(v.array(v.string())), // accumulated YCloud media IDs
     batchedMediaUrls: v.optional(v.array(v.string())), // accumulated YCloud media URLs for download
     batchedMediaTypes: v.optional(v.array(v.string())), // accumulated media types
+    batchedMediaFilenames: v.optional(v.array(v.string())), // accumulated original filenames (PDF, images, docs)
     hasMedia: v.optional(v.boolean()),
     status: v.union(
       v.literal("pending"),

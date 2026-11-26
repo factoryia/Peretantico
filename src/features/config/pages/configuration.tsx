@@ -24,20 +24,23 @@ export function Configuration() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <SidebarHeader title="Configuración" />
+      <SidebarHeader
+        title="Configuración"
+        subtitle="Administra el catálogo de servicios, fechas especiales y conexión de WhatsApp"
+      />
       {/* Desktop view */}
       <div className="hidden min-h-0 flex-1 overflow-hidden lg:flex">
         <ConfigSidebar
           activeSection={activeSection}
           onSectionChange={setActiveSection}
         />
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-20 md:px-6">
-          {renderContent()}
+        <div className="min-h-0 flex-1 overflow-y-auto ambient-canvas p-5 pb-20 md:px-7">
+          <div className="mx-auto max-w-5xl">{renderContent()}</div>
         </div>
       </div>
 
       {/* Mobile view */}
-      <div className="block min-h-0 flex-1 overflow-y-auto p-4 pb-20 md:px-6 lg:hidden">
+      <div className="block min-h-0 flex-1 overflow-y-auto ambient-canvas p-4 pb-20 md:px-6 lg:hidden">
         <ConfigMobileTabs />
       </div>
     </div>

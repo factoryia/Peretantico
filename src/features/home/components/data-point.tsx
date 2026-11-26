@@ -19,17 +19,17 @@ export function DataPoint({
     <div
       className={cn(
         "mb-4 pb-2.5 last:pb-0",
-        !noBorder && "border-b border-dotted border-gray-200",
+        !noBorder && "border-b border-dotted border-slate-200",
         className
       )}
     >
-      <span className="block text-xs text-gray-500 mb-1 uppercase tracking-wide">
+      <span className="block text-[11px] font-semibold text-slate-500 mb-1 uppercase tracking-wider">
         {label}
       </span>
       <div
         className={cn(
-          "text-base font-medium",
-          highlight ? "text-blue-600 font-semibold" : "text-gray-800"
+          "text-sm font-medium",
+          highlight ? "text-[#0A4A73] font-semibold" : "text-slate-900"
         )}
       >
         {value}

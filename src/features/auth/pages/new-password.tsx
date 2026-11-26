@@ -85,11 +85,11 @@ export function NewPassword() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div
             className={cn(
-              "flex flex-col items-center justify-center gap-3 bg-blue-100 border-blue-400 p-2 rounded-sm"
+              "flex flex-col items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3.5"
             )}
           >
-            <Info className="size-5 text-blue-500 mt-0.5" />
-            <p className="text-sm text-muted-foreground text-center pb-2 px-2">
+            <Info className="size-5 text-sky-600" />
+            <p className="text-xs text-slate-600 text-center leading-relaxed px-1">
               {title}
             </p>
           </div>

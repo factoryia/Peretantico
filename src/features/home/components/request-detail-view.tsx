@@ -351,7 +351,7 @@ export function RequestDetailViewModal({
           </Button>
         </>
       }
-      bodyClassName="bg-slate-50/60"
+      bodyClassName="bg-[#F4F7FB]"
       footer={
         <>
           {showAdminValidationActions ? (
@@ -492,16 +492,16 @@ export function RequestDetailViewModal({
                       return (
                         <div
                           key={d.id}
-                          className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                          className="rounded-xl border border-slate-200/80 bg-slate-50 p-3"
                         >
-                          <div className="text-xs text-gray-500">
+                          <div className="text-xs text-slate-500">
                             {field?.name || "Campo"}
                           </div>
-                          <div className="text-sm font-medium text-gray-900">
+                          <div className="text-sm font-medium text-slate-900 mt-0.5">
                             {isFileField && href ? (
                               <button
                                 type="button"
-                                className="text-blue-600 underline"
+                                className="text-sky-600 hover:text-sky-700 underline cursor-pointer"
                                 onClick={() => {
                                   window.open(href, "_blank");
                                 }}
@@ -527,11 +527,11 @@ export function RequestDetailViewModal({
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             {request.addressSnapshot && (
               <DetailSectionCard title="Dirección confirmada">
-                <div className="space-y-2 text-sm text-slate-700">
-                  <p className="font-medium text-slate-900">
+                <div className="space-y-2 text-sm text-slate-600">
+                  <p className="font-semibold text-slate-900">
                     {request.addressSnapshot.raw}
                   </p>
-                  <p>
+                  <p className="text-xs text-slate-500">
                     Fuente:{" "}
                     {request.addressSnapshot.source === "user_edit"
                       ? "Editada por el usuario"
@@ -562,23 +562,23 @@ export function RequestDetailViewModal({
 
             {request.adminValidationStatus && (
               <DetailSectionCard title="Validación administrativa">
-                <div className="space-y-3 text-sm text-slate-700">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div className="space-y-3 text-sm text-slate-600">
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50 p-3.5 space-y-1">
                     <p>
-                      <span className="font-semibold">Estado:</span>{" "}
+                      <span className="font-semibold text-slate-900">Estado:</span>{" "}
                       {adminValidationStatusLabel}
                     </p>
                     <p>
-                      <span className="font-semibold">Flujo:</span>{" "}
+                      <span className="font-semibold text-slate-900">Flujo:</span>{" "}
                       {request.flowStatus || "Sin etapa"}
                     </p>
                     <p>
-                      <span className="font-semibold">Pago:</span>{" "}
+                      <span className="font-semibold text-slate-900">Pago:</span>{" "}
                       {request.paymentFlowStatus || paymentMethodLabel}
                     </p>
                     {request.adminValidationReason && (
                       <p>
-                        <span className="font-semibold">Motivo:</span>{" "}
+                        <span className="font-semibold text-slate-900">Motivo:</span>{" "}
                         {request.adminValidationReason}
                       </p>
                     )}
@@ -591,11 +591,11 @@ export function RequestDetailViewModal({
 
         {request.evidenceUrl && (
           <DetailSectionCard title="Evidencia de entrega" icon={Image}>
-            <div className="flex flex-col items-center gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex flex-col items-center gap-4 rounded-xl border border-slate-200/80 bg-slate-50 p-4">
               <img
                 src={request.evidenceUrl}
                 alt="Evidencia de entrega"
-                className="max-h-[400px] h-auto max-w-full rounded-md object-contain"
+                className="max-h-[400px] h-auto max-w-full rounded-lg object-contain"
               />
               <Button
                 type="button"
@@ -623,11 +623,11 @@ export function RequestDetailViewModal({
 
         {!canRegisterDelivery && request?.distributor && !isDeliveryClosed ? (
           <DetailSectionCard title="Fotos de radicado y evidencia">
-            <div className="space-y-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-              <p className="font-semibold">Subida por el repartidor asignado</p>
-              <p>
+            <div className="space-y-1.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">
+              <p className="font-semibold text-sky-900">Subida por el repartidor asignado</p>
+              <p className="text-xs text-sky-700 leading-relaxed">
                 Las fotos las sube el repartidor asignado ({request.distributor.name}) desde{" "}
-                <strong>Mis Entregas</strong> en el menú lateral, al marcar la solicitud como
+                <strong className="text-sky-900">Mis Entregas</strong> en el menú lateral, al marcar la solicitud como
                 completada.
               </p>
             </div>

@@ -74,25 +74,25 @@ export function FinishedRequestsTable({
     switch (statusName) {
       case "Atendida":
       case "Finalizada":
-        return "bg-green-100 text-green-700 border-none";
+        return "bg-emerald-50 text-emerald-700 border-emerald-200";
       case "En proceso":
       case "EnProceso":
-        return "bg-blue-100 text-blue-700 border-none";
+        return "bg-sky-50 text-sky-700 border-sky-200";
       case "Incompleta":
-        return "bg-red-100 text-red-700 border-none";
+        return "bg-rose-50 text-rose-700 border-rose-200";
       default:
-        return "bg-gray-100 text-gray-700 border-none";
+        return "bg-slate-100 text-slate-700 border-slate-200";
     }
   };
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-gray-100 bg-white overflow-hidden shadow-sm">
-        <Table className="w-full min-w-[1000px]">
-          <TableHeader className="bg-gray-50/50">
-            <TableRow className="hover:bg-transparent border-b border-gray-100">
+      <div className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
+        <Table className="w-full min-w-[900px]">
+          <TableHeader>
+            <TableRow className="bg-slate-50/80 hover:bg-slate-50/80">
               {!disabled && (
-                <TableHead className="w-[50px] text-center py-4">
+                <TableHead className="w-[50px] text-center py-3.5">
                   <div className="flex items-center justify-center">
                     <Checkbox
                       checked={isAllSelected}
@@ -103,24 +103,12 @@ export function FinishedRequestsTable({
                   </div>
                 </TableHead>
               )}
-              <TableHead className="font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6">
-                ID Solicitud
-              </TableHead>
-              <TableHead className="font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6">
-                Fecha
-              </TableHead>
-              <TableHead className="font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6">
-                Repartidor
-              </TableHead>
-              <TableHead className="font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6">
-                Cliente
-              </TableHead>
-              <TableHead className="font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6">
-                Tipo de Servicio
-              </TableHead>
-              <TableHead className="text-center font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6">
-                Estado
-              </TableHead>
+              <TableHead className="py-3.5 px-5">ID Solicitud</TableHead>
+              <TableHead className="py-3.5 px-5">Fecha</TableHead>
+              <TableHead className="py-3.5 px-5">Repartidor</TableHead>
+              <TableHead className="py-3.5 px-5">Cliente</TableHead>
+              <TableHead className="py-3.5 px-5">Tipo de Servicio</TableHead>
+              <TableHead className="text-center py-3.5 px-5">Estado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -128,13 +116,12 @@ export function FinishedRequestsTable({
               <TableRow>
                 <TableCell
                   colSpan={disabled ? 6 : 7}
-                  className="text-center py-16 text-muted-foreground italic bg-slate-50/30"
+                  className="text-center py-14 text-slate-500"
                 >
                   <div className="flex flex-col items-center gap-2">
-                    <Receipt className="h-8 w-8 text-slate-200" />
-                    <span>
-                      No se encontraron solicitudes pendientes de pago para este
-                      repartidor.
+                    <Receipt className="h-8 w-8 text-slate-400" />
+                    <span className="text-sm">
+                      No se encontraron solicitudes pendientes de pago para este repartidor.
                     </span>
                   </div>
                 </TableCell>
@@ -145,12 +132,12 @@ export function FinishedRequestsTable({
                 return (
                   <TableRow
                     key={request.id}
-                    className={`hover:bg-blue-50/30 transition-colors border-b border-gray-50 even:bg-slate-50/30 ${
-                      isSelected ? "bg-blue-50/70 hover:bg-blue-50/80" : ""
-                    }`}
+                    className={
+                      isSelected ? "bg-sky-50/90 hover:bg-sky-100/70" : undefined
+                    }
                   >
                     {!disabled && (
-                      <TableCell className="text-center py-4">
+                      <TableCell className="text-center py-3.5">
                         <div className="flex items-center justify-center">
                           <Checkbox
                             checked={isSelected}
@@ -161,44 +148,40 @@ export function FinishedRequestsTable({
                         </div>
                       </TableCell>
                     )}
-                    <TableCell className="font-medium text-gray-900 py-4 px-6 text-[13px]">
-                      {request.applicationNumber}
+                    <TableCell className="py-3.5 px-5">
+                      <span className="rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 font-mono text-xs font-semibold text-sky-700">
+                        {request.applicationNumber}
+                      </span>
                     </TableCell>
-                    <TableCell className="text-slate-500 font-medium py-4 px-6 text-sm">
+                    <TableCell className="text-slate-500 tabular-nums py-3.5 px-5 text-xs">
                       {request.created
-                        ? format(
-                            new Date(request.created),
-                            "dd/MM/yyyy HH:mm",
-                            {
-                              locale: es,
-                            }
-                          )
+                        ? format(new Date(request.created), "dd/MM/yyyy HH:mm", {
+                            locale: es,
+                          })
                         : "N/A"}
                     </TableCell>
-                    <TableCell className="text-slate-600 font-semibold py-4 px-6 text-sm">
+                    <TableCell className="text-slate-700 font-medium py-3.5 px-5 text-sm">
                       {request.distributor?.title || "Sin repartidor"}
                     </TableCell>
-                    <TableCell className="py-4 px-6">
-                      <div className="flex flex-col">
-                        {request.applicant?.fullName &&
-                        request.applicant.fullName !== "Unknown" ? (
-                          <span className="font-bold text-gray-900 text-[13px]">
-                            {request.applicant.fullName}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 italic text-xs font-medium">
-                            Sin nombre
-                          </span>
-                        )}
-                      </div>
+                    <TableCell className="py-3.5 px-5">
+                      {request.applicant?.fullName &&
+                      request.applicant.fullName !== "Unknown" ? (
+                        <span className="font-semibold text-slate-900 text-sm">
+                          {request.applicant.fullName}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 italic text-xs">
+                          Sin nombre
+                        </span>
+                      )}
                     </TableCell>
-                    <TableCell className="text-slate-500 font-medium py-4 px-6 text-sm">
+                    <TableCell className="text-slate-700 py-3.5 px-5 text-sm">
                       {getServiceTitle(request.infoServiceType)}
                     </TableCell>
-                    <TableCell className="text-center py-4 px-6">
+                    <TableCell className="text-center py-3.5 px-5">
                       <Badge
                         variant="outline"
-                        className={`rounded-full shadow-none font-bold text-[10px] uppercase tracking-wider px-3 ${mapRequestStatusToColor(
+                        className={`rounded-full font-semibold text-[10px] uppercase tracking-wider px-2.5 py-0.5 ${mapRequestStatusToColor(
                           request.serviceStatus?.name || "Finalizado"
                         )}`}
                       >

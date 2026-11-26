@@ -40,7 +40,7 @@ export function FormDialogShell({
   title,
   description,
   icon: Icon,
-  iconClassName = "bg-primary/10 text-primary",
+  iconClassName = "bg-sky-50 text-sky-700 ring-1 ring-sky-200/80",
   size = "lg",
   headerExtra,
   footer,
@@ -52,12 +52,12 @@ export function FormDialogShell({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "flex max-h-[90vh] flex-col gap-0 overflow-hidden border-none bg-white p-0",
+          "flex max-h-[90vh] flex-col gap-0 overflow-hidden border border-slate-200/90 bg-white p-0 text-slate-900 shadow-2xl shadow-slate-900/15",
           sizeClasses[size],
           contentClassName
         )}
       >
-        <DialogHeader className="shrink-0 space-y-0 rounded-t-3xl border-b border-gray-100 bg-white px-6 py-5">
+        <DialogHeader className="shrink-0 space-y-0 border-b border-slate-200/80 bg-gradient-to-b from-slate-50/80 to-white px-6 py-5">
           <div className="flex items-start justify-between gap-4 pr-8">
             <div className="flex min-w-0 items-center gap-3">
               {Icon ? (
@@ -85,7 +85,7 @@ export function FormDialogShell({
         <div className={cn("flex-1 overflow-y-auto", bodyClassName)}>{children}</div>
 
         {footer ? (
-          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-gray-100 bg-slate-50/90 px-6 py-4">
+          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-slate-200/80 bg-slate-50/80 px-6 py-4">
             {footer}
           </div>
         ) : null}

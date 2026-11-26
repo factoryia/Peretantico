@@ -91,12 +91,12 @@ export function Login() {
                 <FormLabel>Usuario</FormLabel>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Mail size={18} className="text-gray-400" />
+                    <Mail size={17} className="text-slate-500" />
                   </div>
                   <FormControl>
                     <Input
                       placeholder="tu-correo@email.com"
-                      className="pl-10"
+                      className="pl-10 h-11"
                       {...field}
                     />
                   </FormControl>
@@ -114,13 +114,13 @@ export function Login() {
                 <FormLabel>Contraseña</FormLabel>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <FileText size={18} className="text-gray-400" />
+                    <FileText size={17} className="text-slate-500" />
                   </div>
                   <FormControl>
                     <Input
                       type={showPassword ? "text" : "password"}
                       placeholder="••••••••••"
-                      className="px-10"
+                      className="px-10 h-11"
                       {...field}
                     />
                   </FormControl>
@@ -128,9 +128,9 @@ export function Login() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="text-gray-400 hover:text-gray-500 focus:outline-none"
+                      className="text-slate-400 hover:text-slate-700 focus:outline-none cursor-pointer"
                     >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                     </button>
                   </div>
                 </div>
@@ -142,7 +142,7 @@ export function Login() {
           <div className="text-right">
             <Link
               to="/restablecer-contraseña"
-              className="text-sm text-primary hover:text-primary/80 transition-all hover:underline cursor-pointer font-medium"
+              className="text-xs text-sky-600 hover:text-sky-700 transition-all hover:underline cursor-pointer font-medium"
             >
               ¿Olvidaste tu contraseña?
             </Link>
@@ -151,15 +151,15 @@ export function Login() {
           <Button
             type="submit"
             disabled={isSubmitting || !isValid}
-            className="w-full h-11 font-medium rounded-lg"
+            className="w-full h-11 font-semibold rounded-xl"
           >
             {isSubmitting && <Loader className="animate-spin" />}
             Iniciar sesión
           </Button>
 
-          <p className="text-center text-xs text-muted-foreground leading-relaxed">
-            Repartidores: ingresa con tu <strong>correo</strong> y tu{" "}
-            <strong>número de cédula</strong> como contraseña.
+          <p className="text-center text-xs text-slate-500 leading-relaxed pt-1">
+            Repartidores: ingresa con tu <strong className="text-slate-700">correo</strong> y tu{" "}
+            <strong className="text-slate-700">número de cédula</strong> como contraseña.
           </p>
         </form>
       </Form>

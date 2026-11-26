@@ -32,60 +32,113 @@ export const processInboundQueue = internalAction({
       // 4. Use batched text if available, otherwise use original text
       const effectiveText = item.batchedText || item.text;
 
-      // 5. Download ALL batched media before calling bot
-      let mediaStorageIds: string[] = [];
+      // 5. Download ALL batched media (PDFs, images, docs, audio, video) with 1 retry on transient errors
+      const mediaStorageIds: string[] = [];
+      const mediaFilenames: string[] = [];
 
       const { apiKey: mediaApiKey } = (await ctx.runQuery(
         internalAny.whatsappConfig.getCredentials,
         {}
       )) as { apiKey?: string };
 
-      // Download primary media if not already downloaded
-      if (item.mediaUrl && !item.mediaStorageId) {
-        const apiKey = mediaApiKey;
-        const headers: Record<string, string> = {};
-        if (apiKey) headers["X-API-Key"] = apiKey;
-
-        try {
-          const res = await fetch(item.mediaUrl, { headers });
-          if (res.ok) {
-            const contentType = res.headers.get("content-type") ?? undefined;
-            const arrayBuffer = await res.arrayBuffer();
-            const blob = new Blob([arrayBuffer], contentType ? { type: contentType } : undefined);
-            const storageId = await ctx.storage.store(blob);
-            mediaStorageIds.push(storageId);
-            console.log(`[queue-worker] Downloaded primary media: ${storageId}`);
-          }
-        } catch (err) {
-          console.warn(`[queue-worker] Failed to download primary media: ${err}`);
+      const inferMimeType = (filename: string, rawContentType?: string | null): string | undefined => {
+        const clean = rawContentType?.split(";")[0]?.trim().toLowerCase();
+        if (clean && clean !== "application/octet-stream" && clean !== "binary/octet-stream") {
+          return clean;
         }
-      } else if (item.mediaStorageId) {
-        mediaStorageIds.push(String(item.mediaStorageId));
+        const ext = filename.split(".").pop()?.trim().toLowerCase();
+        const extMap: Record<string, string> = {
+          pdf: "application/pdf",
+          jpg: "image/jpeg",
+          jpeg: "image/jpeg",
+          png: "image/png",
+          webp: "image/webp",
+          gif: "image/gif",
+          heic: "image/heic",
+          doc: "application/msword",
+          docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          xls: "application/vnd.ms-excel",
+          xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          ppt: "application/vnd.ms-powerpoint",
+          pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          txt: "text/plain",
+          csv: "text/csv",
+          mp3: "audio/mpeg",
+          ogg: "audio/ogg",
+          wav: "audio/wav",
+          mp4: "video/mp4",
+        };
+        return (ext && extMap[ext]) || clean || undefined;
+      };
+
+      const downloadMediaWithRetry = async (url: string, filename: string): Promise<string | null> => {
+        const headers: Record<string, string> = {};
+        if (mediaApiKey) headers["X-API-Key"] = mediaApiKey;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const res = await fetch(url, { headers });
+            if (res.ok) {
+              const contentType = inferMimeType(filename, res.headers.get("content-type"));
+              const arrayBuffer = await res.arrayBuffer();
+              const blob = new Blob([arrayBuffer], contentType ? { type: contentType } : undefined);
+              const storageId = await ctx.storage.store(blob);
+              return String(storageId);
+            }
+            if (attempt === 0 && (res.status === 429 || res.status >= 500)) {
+              await new Promise((resolve) => setTimeout(resolve, 400));
+              continue;
+            }
+            console.warn(`[queue-worker] Media download failed status=${res.status} url=${url}`);
+            return null;
+          } catch (err) {
+            if (attempt === 0) {
+              await new Promise((resolve) => setTimeout(resolve, 400));
+              continue;
+            }
+            console.warn(`[queue-worker] Failed to download media: ${err}`);
+            return null;
+          }
+        }
+        return null;
+      };
+
+      const batchedUrls = (item.batchedMediaUrls ?? []) as string[];
+      const batchedTypes = (item.batchedMediaTypes ?? []) as string[];
+      const batchedNames = (item.batchedMediaFilenames ?? []) as string[];
+
+      const seenUrls = new Set<string>();
+      const mediaCandidates: Array<{ url: string; filename: string }> = [];
+
+      for (let i = 0; i < batchedUrls.length; i++) {
+        const u = batchedUrls[i];
+        if (!u || seenUrls.has(u)) continue;
+        seenUrls.add(u);
+        mediaCandidates.push({
+          url: u,
+          filename: batchedNames[i] || item.mediaFilename || "archivo",
+        });
       }
 
-      // Download batched media (additional files from same contact)
-      const batchedUrls = item.batchedMediaUrls ?? [];
-      const batchedTypes = item.batchedMediaTypes ?? [];
-      for (let i = 0; i < batchedUrls.length; i++) {
-        // Skip if it's the same URL as primary (already downloaded)
-        if (batchedUrls[i] === item.mediaUrl) continue;
+      if (item.mediaUrl && !seenUrls.has(item.mediaUrl) && !item.mediaStorageId) {
+        seenUrls.add(item.mediaUrl);
+        mediaCandidates.push({
+          url: item.mediaUrl,
+          filename: item.mediaFilename || "archivo",
+        });
+      }
 
-        const apiKey = mediaApiKey;
-        const headers: Record<string, string> = {};
-        if (apiKey) headers["X-API-Key"] = apiKey;
+      if (item.mediaStorageId) {
+        mediaStorageIds.push(String(item.mediaStorageId));
+        mediaFilenames.push(item.mediaFilename || "archivo");
+      }
 
-        try {
-          const res = await fetch(batchedUrls[i], { headers });
-          if (res.ok) {
-            const contentType = res.headers.get("content-type") ?? undefined;
-            const arrayBuffer = await res.arrayBuffer();
-            const blob = new Blob([arrayBuffer], contentType ? { type: contentType } : undefined);
-            const storageId = await ctx.storage.store(blob);
-            mediaStorageIds.push(storageId);
-            console.log(`[queue-worker] Downloaded batched media ${i + 1}: ${storageId}`);
-          }
-        } catch (err) {
-          console.warn(`[queue-worker] Failed to download batched media ${i + 1}: ${err}`);
+      for (let i = 0; i < mediaCandidates.length; i++) {
+        const candidate = mediaCandidates[i];
+        const storageId = await downloadMediaWithRetry(candidate.url, candidate.filename);
+        if (storageId) {
+          mediaStorageIds.push(storageId);
+          mediaFilenames.push(candidate.filename);
+          console.log(`[queue-worker] Downloaded media ${i + 1}: ${storageId} (${candidate.filename})`);
         }
       }
 
@@ -97,8 +150,14 @@ export const processInboundQueue = internalAction({
         text: effectiveText,
         mediaUrl: undefined, // Already downloaded
         mediaId: undefined,
-        mediaType: batchedTypes.length > 0 ? batchedTypes[0] : item.mediaType,
-        mediaFilename: item.mediaFilename,
+        mediaType: (batchedTypes.length > 0 ? batchedTypes[0] : item.mediaType) as
+          | "image"
+          | "video"
+          | "audio"
+          | "document"
+          | undefined,
+        mediaFilename: mediaFilenames[0] ?? item.mediaFilename,
+        mediaFilenames: mediaFilenames.length > 0 ? mediaFilenames : undefined,
         mediaStorageIds: mediaStorageIds.length > 0 ? mediaStorageIds : undefined,
         attempt: 0,
         skipInboundPersist: true,

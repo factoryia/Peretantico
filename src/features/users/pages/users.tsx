@@ -76,46 +76,65 @@ export function UsersPage() {
       />
 
       <div className="flex h-dvh flex-col">
-        <SidebarHeader title="Configuración" />
-        <div className="flex-1 overflow-y-auto pb-20">
-          <div className="space-y-5 p-4 md:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-lg font-semibold tracking-tight">
-                  Gestión de usuarios
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {isLoading
-                    ? "Cargando..."
-                    : `${users?.length || 0} usuario${users?.length === 1 ? "" : "s"} registrado${users?.length === 1 ? "" : "s"}`}
-                </p>
+        <SidebarHeader
+          title="Gestión de usuarios"
+          subtitle="Administra cuentas de acceso, roles y contraseñas del equipo"
+        />
+        <div className="flex-1 overflow-y-auto ambient-canvas pb-20">
+          <div className="mx-auto max-w-[1440px] space-y-6 p-4 md:p-6">
+            <section className="surface-card rounded-2xl overflow-hidden">
+              <div className="flex flex-col gap-4 border-b border-slate-200/80 bg-gradient-to-r from-sky-50/70 via-white to-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/70">
+                    <UsersIcon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="text-base font-semibold tracking-tight text-slate-900">
+                        Usuarios del sistema
+                      </h2>
+                      {!isLoading && (
+                        <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-sky-700">
+                          {users?.length || 0}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {isLoading
+                        ? "Cargando..."
+                        : `${users?.length || 0} usuario${users?.length === 1 ? "" : "s"} registrado${users?.length === 1 ? "" : "s"}`}
+                    </p>
+                  </div>
+                </div>
+                <Button onClick={openCreate} size="sm" className="h-9 w-full sm:w-auto px-4">
+                  <Plus className="h-4 w-4" />
+                  Nuevo usuario
+                </Button>
               </div>
-              <Button onClick={openCreate} size="sm" className="h-9 w-full sm:w-auto">
-                <Plus className="h-4 w-4" />
-                Nuevo usuario
-              </Button>
-            </div>
 
-            <div className="relative max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por nombre o email..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="h-9 pl-9"
-                aria-label="Buscar usuario"
-              />
-              {searchTerm ? (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  aria-label="Limpiar búsqueda"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              ) : null}
-            </div>
+              <div className="p-5">
+                <div className="relative max-w-md group">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 group-focus-within:text-sky-600 transition-colors" />
+                  <Input
+                    placeholder="Buscar por nombre o email..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="h-10 pl-9"
+                    aria-label="Buscar usuario"
+                  />
+                  {searchTerm ? (
+                    <button
+                      type="button"
+                      onClick={() => setSearchTerm("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      aria-label="Limpiar búsqueda"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </section>
 
             {isLoading ? (
               <UserSkeleton />
@@ -143,12 +162,12 @@ export function UsersPage() {
                 </div>
               </>
             ) : (
-              <div className="rounded-xl border border-dashed border-border py-16 text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
-                  <UsersIcon className="h-5 w-5 text-muted-foreground" />
+              <div className="surface-card rounded-2xl border-dashed py-16 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50 ring-1 ring-sky-200/70">
+                  <UsersIcon className="h-5 w-5 text-sky-600" />
                 </div>
-                <h3 className="text-sm font-medium">No se encontraron usuarios</h3>
-                <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">
+                <h3 className="text-sm font-semibold text-slate-900">No se encontraron usuarios</h3>
+                <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">
                   {searchTerm
                     ? "No hay usuarios que coincidan con tu búsqueda."
                     : "Aún no hay usuarios registrados en el sistema."}

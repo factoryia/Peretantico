@@ -66,7 +66,7 @@ export function RequestManagementCard({
         <div>
           <label
             htmlFor="valorServicio"
-            className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+            className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-slate-500"
           >
             Valor total del servicio ($)
           </label>
@@ -79,14 +79,14 @@ export function RequestManagementCard({
             onChange={(e) =>
               setFormData({ ...formData, serviceValue: e.target.value })
             }
-            className="h-11 rounded-xl bg-white"
+            className="h-11 rounded-xl"
           />
         </div>
 
         <div>
           <label
             htmlFor="asignarRepartidor"
-            className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+            className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-slate-500"
           >
             Asignar repartidor
           </label>
@@ -97,7 +97,7 @@ export function RequestManagementCard({
             }
             disabled={isSubmitting}
           >
-            <SelectTrigger id="asignarRepartidor" className="h-11 rounded-xl bg-white">
+            <SelectTrigger id="asignarRepartidor" className="h-11 rounded-xl">
               <SelectValue placeholder="Seleccionar repartidor..." />
             </SelectTrigger>
             <SelectContent>
@@ -114,7 +114,7 @@ export function RequestManagementCard({
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="h-11 w-full rounded-xl bg-blue-600 font-bold uppercase tracking-wide hover:bg-blue-700"
+            className="h-11 w-full rounded-xl font-semibold"
           >
             {isSubmitting ? (
               <Loader2 className="mr-2 size-4 animate-spin" />

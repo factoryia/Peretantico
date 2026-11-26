@@ -18,29 +18,40 @@ export function FormWrapper({
   const { pathname } = useLocation();
 
   return (
-    <div className="bg-white rounded-xl overflow-hidden sm:w-md z-10">
-      <div className="px-2 sm:px-8 py-12">
+    <div className="relative z-10 w-full max-w-md rounded-3xl surface-card overflow-hidden">
+      {/* Top brand accent line */}
+      <div
+        aria-hidden
+        className="h-1 w-full bg-gradient-to-r from-[#0A4A73] via-sky-500 to-cyan-400"
+      />
+      <div className="px-6 sm:px-8 py-10">
         {/* Header */}
-        <div className="text-center mb-8">
-          <div className="mb-8">
-            <Logo className="size-16 mx-auto" />
+        <div className="text-center mb-7">
+          <div className="mb-5 flex flex-col items-center">
+            <div className="relative flex size-20 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-50 via-blue-50 to-white p-2.5 ring-1 ring-sky-200/80 shadow-sm">
+              <Logo className="size-14 object-contain" />
+            </div>
 
             {/* Welcome badge */}
             <div
               className={cn(
-                "inline-flex items-center space-x-2 bg-linear-to-r from-blue-50 to-cyan-50 px-4 py-2 rounded-full border border-blue-100 mt-3",
+                "inline-flex items-center gap-1.5 bg-sky-50 px-3.5 py-1 rounded-full border border-sky-200 mt-4",
                 pathname !== "/iniciar-sesion" && "hidden"
               )}
             >
-              <Sparkles className="w-4 h-4 text-blue-500" />
-              <span className="text-sm font-medium text-blue-700">
+              <Sparkles className="w-3.5 h-3.5 text-sky-600" />
+              <span className="text-xs font-medium text-sky-700">
                 Bienvenido de vuelta
               </span>
             </div>
           </div>
-          <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+          <h2 className="text-xl font-bold tracking-tight text-slate-900">
+            {title}
+          </h2>
           {description && (
-            <p className="text-base text-gray-600">{description}</p>
+            <p className="mt-1.5 text-sm text-slate-500 leading-relaxed">
+              {description}
+            </p>
           )}
         </div>
 

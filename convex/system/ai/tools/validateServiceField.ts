@@ -2,6 +2,7 @@ import { createTool } from "@convex-dev/agent";
 import { jsonSchema } from "ai";
 import { anyApi } from "convex/server";
 import type { Id } from "../../../_generated/dataModel";
+import { getFieldFileConstraints } from "../../requestFlow";
 
 function normalizeForMatch(input: string): string {
   return input
@@ -18,6 +19,36 @@ function parseBoolean(raw: string): boolean | null {
   if (!t) return null;
   if (t === "si" || t === "sí" || t === "s" || t === "yes" || t === "y" || t === "true") return true;
   if (t === "no" || t === "n" || t === "false") return false;
+  return null;
+}
+
+function parseNormalizedDate(raw: string): string | null {
+  const trimmed = raw.trim();
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    const [, y, m, d] = isoMatch;
+    const year = Number(y);
+    const month = Number(m);
+    const day = Number(d);
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day) {
+      return `${y}-${m}-${d}`;
+    }
+    return null;
+  }
+
+  const dmyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (dmyMatch) {
+    const [, dRaw, mRaw, y] = dmyMatch;
+    const year = Number(y);
+    const month = Number(mRaw);
+    const day = Number(dRaw);
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day) {
+      return `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+  }
+
   return null;
 }
 
@@ -64,17 +95,171 @@ function parseOptions(rawOptions: unknown): string[] {
   return [];
 }
 
+function matchesMimeType(contentType: string | undefined, acceptedMimeTypes?: string[]): boolean {
+  if (!acceptedMimeTypes || acceptedMimeTypes.length === 0) return true;
+  if (!contentType) return true;
+  const clean = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!clean) return true;
+  return acceptedMimeTypes.some((pattern) => {
+    const norm = pattern.trim().toLowerCase();
+    if (!norm || norm === "*/*") return true;
+    if (norm.endsWith("/*")) {
+      const prefix = norm.slice(0, -1);
+      return clean.startsWith(prefix);
+    }
+    return clean === norm;
+  });
+}
+
+function inferFilenameFromUrl(url: string, fallback: string): string {
+  try {
+    const parsed = new URL(url);
+    const segment = parsed.pathname.split("/").filter(Boolean).pop();
+    if (segment && segment.includes(".")) return decodeURIComponent(segment);
+  } catch {
+    // ignore malformed URL
+  }
+  return fallback;
+}
+
+type StoredFileEntry = {
+  storageId: string;
+  url: string;
+  fileName: string;
+  contentType?: string;
+};
+
+async function downloadAndStoreRemoteFile(args: {
+  url: string;
+  fileName: string;
+  acceptedMimeTypes?: string[];
+  storage: {
+    store: (blob: Blob) => Promise<Id<"_storage">>;
+    getUrl: (id: Id<"_storage">) => Promise<string | null>;
+  };
+}): Promise<{ ok: true; file: StoredFileEntry } | { ok: false; message: string }> {
+  const headers: Record<string, string> = {};
+  if (args.url.includes("ycloud.com") && process.env.YCLOUD_API_KEY) {
+    headers["X-API-Key"] = process.env.YCLOUD_API_KEY;
+  }
+
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      res = await fetch(args.url, Object.keys(headers).length ? { headers } : undefined);
+    } catch (err) {
+      console.warn("[validateServiceField] Error descargando archivo:", err);
+      if (attempt === 0) continue;
+      return {
+        ok: false,
+        message: "El proveedor está temporalmente no disponible para descargar el archivo. Por favor reenvía el archivo.",
+      };
+    }
+
+    if (res.ok) break;
+
+    if (res.status === 403) {
+      return {
+        ok: false,
+        message: "El enlace del archivo venció. Por favor vuelve a enviar el archivo.",
+      };
+    }
+
+    if (res.status === 404) {
+      return {
+        ok: false,
+        message: "No encontré ese archivo en el proveedor. Por favor reenvía el archivo.",
+      };
+    }
+
+    const isTransient = res.status === 429 || res.status >= 500;
+    if (attempt === 0 && isTransient) {
+      continue;
+    }
+
+    if (res.status === 429 || res.status >= 500) {
+      return {
+        ok: false,
+        message: "El proveedor está temporalmente no disponible para descargar el archivo. Por favor intenta de nuevo en unos segundos.",
+      };
+    }
+
+    return {
+      ok: false,
+      message: "No pude descargar el archivo adjunto. Por favor reenvía el archivo.",
+    };
+  }
+
+  if (!res || !res.ok) {
+    return {
+      ok: false,
+      message: "No pude descargar el archivo adjunto. Por favor reenvía el archivo.",
+    };
+  }
+
+  const contentType = res.headers.get("content-type") ?? undefined;
+  if (!matchesMimeType(contentType, args.acceptedMimeTypes)) {
+    return {
+      ok: false,
+      message: `El formato del archivo (${contentType ?? "desconocido"}) no es compatible. Envía un archivo en formato permitido (PDF o imagen).`,
+    };
+  }
+
+  const arrayBuffer = await res.arrayBuffer();
+  const blob = new Blob([arrayBuffer], contentType ? { type: contentType } : undefined);
+  const storageId = await args.storage.store(blob);
+  const storedUrl = (await args.storage.getUrl(storageId)) ?? "";
+
+  return {
+    ok: true,
+    file: {
+      storageId: String(storageId),
+      url: storedUrl,
+      fileName: args.fileName || inferFilenameFromUrl(args.url, "archivo"),
+      contentType,
+    },
+  };
+}
+
 export const validateServiceField = createTool({
-  description: "Valida y normaliza el valor de un campo de un servicio",
-  args: jsonSchema<{ serviceId: string; fieldId: string; value: string; mediaStorageId?: string; fileName?: string; mediaFilename?: string }>({
+  description:
+    "Valida y normaliza el valor de un campo de un servicio (texto, número, fecha, sí/no, selección o archivos PDF/imágenes/documentos).",
+  args: jsonSchema<{
+    serviceId: string;
+    fieldId: string;
+    value: string;
+    mediaStorageId?: string;
+    mediaStorageIds?: string[];
+    mediaUrl?: string;
+    mediaUrls?: string[];
+    fileName?: string;
+    mediaFilename?: string;
+    fileNames?: string[];
+  }>({
     type: "object",
     properties: {
       serviceId: { type: "string", description: "ID del servicio" },
       fieldId: { type: "string", description: "ID del campo del servicio" },
       value: { type: "string", description: "Valor en texto enviado por el usuario" },
       mediaStorageId: { type: "string", description: "ID del archivo en Convex Storage (ya descargado)" },
+      mediaStorageIds: {
+        type: "array",
+        items: { type: "string" },
+        description: "Lista de IDs en Convex Storage cuando el usuario envió múltiples archivos",
+      },
+      mediaUrl: { type: "string", description: "URL del archivo solo si no existe mediaStorageId" },
+      mediaUrls: {
+        type: "array",
+        items: { type: "string" },
+        description: "Lista de URLs de archivos solo si no existen mediaStorageIds",
+      },
       fileName: { type: "string", description: "Nombre del archivo" },
       mediaFilename: { type: "string", description: "Nombre original del archivo" },
+      fileNames: {
+        type: "array",
+        items: { type: "string" },
+        description: "Nombres de archivos cuando se envían múltiples",
+      },
     },
     required: ["serviceId", "fieldId", "value"],
     additionalProperties: false,
@@ -83,19 +268,19 @@ export const validateServiceField = createTool({
     const serviceId = args.serviceId.trim();
     const fieldId = args.fieldId.trim();
     const raw = (args.value ?? "").trim();
-    const mediaStorageId = (args.mediaStorageId ?? "").trim();
-    const fileName = (args.fileName ?? args.mediaFilename ?? "").trim();
-    
-    // CRITICAL: Only accept mediaStorageId for files - reject mediaUrl completely
-    // This forces the agent to use the correct parameter
-    const hasMediaUrl = 'mediaUrl' in args;
-    if (hasMediaUrl && (args as { mediaUrl?: string }).mediaUrl) {
-      return { 
-        ok: false, 
-        message: `ERROR: Estás usando mediaUrl que ya no funciona. Para archivos, DEBES usar SOLO mediaStorageId del contexto (formato: kg2xxxxx). El contexto tiene mediaStorageId=XXXXX - úsalo.` 
-      };
-    }
-    
+    const singleStorageId = (args.mediaStorageId ?? "").trim();
+    const storageIdList = Array.isArray(args.mediaStorageIds)
+      ? args.mediaStorageIds.map((id) => String(id ?? "").trim()).filter(Boolean)
+      : [];
+    const singleMediaUrl = (args.mediaUrl ?? "").trim();
+    const mediaUrlList = Array.isArray(args.mediaUrls)
+      ? args.mediaUrls.map((u) => String(u ?? "").trim()).filter(Boolean)
+      : [];
+    const singleFileName = (args.fileName ?? args.mediaFilename ?? "").trim();
+    const fileNameList = Array.isArray(args.fileNames)
+      ? args.fileNames.map((n) => String(n ?? "").trim())
+      : [];
+
     if (!serviceId || !fieldId) return { ok: false, message: "Falta serviceId o fieldId." };
 
     const service = (await ctx.runQuery(anyApi.services.get, {
@@ -120,35 +305,99 @@ export const validateServiceField = createTool({
     const required = Boolean(field.required);
 
     if (type === "File") {
-      // Simply use the mediaStorageId directly - file was already downloaded when message arrived
-      // No need for mediaUrl, mediaId, contactId - just use storageId
-      let effectiveStorageId = mediaStorageId;
-
-      if (effectiveStorageId) {
-        console.log("Using mediaStorageId:", effectiveStorageId);
-        const storageCtx = ctx as unknown as {
-          storage: { getUrl: (id: Id<"_storage">) => Promise<string | null> };
+      const constraints = getFieldFileConstraints(field.settings);
+      const storageCtx = ctx as unknown as {
+        storage: {
+          store: (blob: Blob) => Promise<Id<"_storage">>;
+          getUrl: (id: Id<"_storage">) => Promise<string | null>;
         };
-        const storedUrl = await storageCtx.storage.getUrl(effectiveStorageId as Id<"_storage">);
-        if (storedUrl || !required) {
-          return {
-            ok: true,
-            normalizedValue: effectiveStorageId,
-            file: {
-              storageId: effectiveStorageId,
+      };
+
+      const effectiveStorageIds = storageIdList.length > 0
+        ? storageIdList
+        : singleStorageId
+          ? [singleStorageId]
+          : [];
+      const effectiveMediaUrls = mediaUrlList.length > 0
+        ? mediaUrlList
+        : singleMediaUrl
+          ? [singleMediaUrl]
+          : [];
+
+      const incomingCount = effectiveStorageIds.length > 0 ? effectiveStorageIds.length : effectiveMediaUrls.length;
+      if (constraints.maxFiles && incomingCount > constraints.maxFiles) {
+        return {
+          ok: false,
+          message: `Para "${field.name}" puedes adjuntar máximo ${constraints.maxFiles} ${
+            constraints.maxFiles === 1 ? "archivo" : "archivos"
+          }.`,
+        };
+      }
+
+      if (!field.multiple && incomingCount > 1) {
+        return {
+          ok: false,
+          message: `Para "${field.name}" solo puedes adjuntar 1 archivo.`,
+        };
+      }
+
+      const storedFiles: StoredFileEntry[] = [];
+
+      if (effectiveStorageIds.length > 0) {
+        for (let i = 0; i < effectiveStorageIds.length; i++) {
+          const sid = effectiveStorageIds[i];
+          const storedUrl = await storageCtx.storage.getUrl(sid as Id<"_storage">);
+          if (!storedUrl && required) {
+            return { ok: false, message: "No pude acceder al archivo. Por favor reenvía el archivo." };
+          }
+          if (storedUrl || !required) {
+            storedFiles.push({
+              storageId: sid,
               url: storedUrl || "",
-              fileName: fileName || "archivo",
+              fileName: fileNameList[i] || singleFileName || `archivo_${i + 1}`,
               contentType: undefined,
-            },
-          };
+            });
+          }
         }
-        if (required) return { ok: false, message: `No pude acceder al archivo. Por favor reenvía el archivo.` };
+      } else if (effectiveMediaUrls.length > 0) {
+        for (let i = 0; i < effectiveMediaUrls.length; i++) {
+          const url = effectiveMediaUrls[i];
+          const fallbackName = fileNameList[i] || singleFileName || inferFilenameFromUrl(url, `archivo_${i + 1}`);
+          const downloaded = await downloadAndStoreRemoteFile({
+            url,
+            fileName: fallbackName,
+            acceptedMimeTypes: constraints.acceptedMimeTypes,
+            storage: storageCtx.storage,
+          });
+          if (!downloaded.ok) {
+            return downloaded;
+          }
+          storedFiles.push(downloaded.file);
+        }
+      }
+
+      if (storedFiles.length === 0) {
+        if (required) return { ok: false, message: "No encontré el archivo. Por favor reenvía el archivo." };
         return { ok: true, normalizedValue: "" };
       }
 
-      // No mediaStorageId - error
-      if (required) return { ok: false, message: `No encontré el archivo. Por favor reenvía el archivo.` };
-      return { ok: true, normalizedValue: "" };
+      const isMultiResponse = Boolean(
+        field.multiple && (storageIdList.length > 0 || mediaUrlList.length > 0 || storedFiles.length > 1)
+      );
+
+      if (isMultiResponse) {
+        return {
+          ok: true,
+          normalizedValue: storedFiles.map((f) => f.storageId),
+          files: storedFiles,
+        };
+      }
+
+      return {
+        ok: true,
+        normalizedValue: storedFiles[0].storageId,
+        file: storedFiles[0],
+      };
     }
 
     if (!raw) {
@@ -163,10 +412,14 @@ export const validateServiceField = createTool({
     }
 
     if (type === "Date") {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-        return { ok: false, message: `Para "${field.name}" necesito una fecha en formato AAAA-MM-DD.` };
+      const normalizedDate = parseNormalizedDate(raw);
+      if (!normalizedDate) {
+        return {
+          ok: false,
+          message: `Para "${field.name}" necesito una fecha válida en formato DD/MM/AAAA o AAAA-MM-DD.`,
+        };
       }
-      return { ok: true, normalizedValue: raw };
+      return { ok: true, normalizedValue: normalizedDate };
     }
 
     if (type === "Boolean") {

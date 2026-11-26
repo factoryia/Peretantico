@@ -52,23 +52,15 @@ export function UserTable({
   onChangePassword,
 }: UserTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="surface-card overflow-hidden rounded-2xl">
       <Table>
         <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="px-4 text-xs font-medium text-muted-foreground">
-              Usuario
-            </TableHead>
-            <TableHead className="px-4 text-xs font-medium text-muted-foreground">
-              Rol
-            </TableHead>
-            <TableHead className="px-4 text-xs font-medium text-muted-foreground">
-              Correo
-            </TableHead>
-            <TableHead className="px-4 text-xs font-medium text-muted-foreground">
-              Creado
-            </TableHead>
-            <TableHead className="w-12 px-4 text-right text-xs font-medium text-muted-foreground">
+          <TableRow className="bg-slate-50/80 hover:bg-slate-50/80">
+            <TableHead className="px-5">Usuario</TableHead>
+            <TableHead className="px-5">Rol</TableHead>
+            <TableHead className="px-5">Correo</TableHead>
+            <TableHead className="px-5">Creado</TableHead>
+            <TableHead className="w-12 px-5 text-right">
               <span className="sr-only">Acciones</span>
             </TableHead>
           </TableRow>
@@ -76,35 +68,35 @@ export function UserTable({
         <TableBody>
           {users.map((user) => (
             <TableRow key={user.id}>
-              <TableCell className="px-4 py-3">
+              <TableCell className="px-5 py-3.5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Avatar className="h-8 w-8">
+                  <Avatar className="h-8 w-8 ring-1 ring-sky-200">
                     <AvatarImage src={user.image} alt={user.name} />
-                    <AvatarFallback className="bg-primary text-[11px] font-medium text-primary-foreground">
+                    <AvatarFallback className="bg-gradient-to-br from-sky-50 to-sky-100 text-[11px] font-semibold text-sky-700">
                       {getInitials(user.name || "?")}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="truncate text-sm font-medium">
+                  <span className="truncate text-sm font-semibold text-slate-900">
                     {user.name || "Sin nombre"}
                   </span>
                 </div>
               </TableCell>
-              <TableCell className="px-4 py-3">
+              <TableCell className="px-5 py-3.5">
                 <UserRoleBadge role={user.role} />
               </TableCell>
-              <TableCell className="px-4 py-3 text-sm text-muted-foreground">
+              <TableCell className="px-5 py-3.5 text-sm text-slate-700">
                 {user.email || "Sin correo"}
               </TableCell>
-              <TableCell className="px-4 py-3 text-sm tabular-nums text-muted-foreground">
+              <TableCell className="px-5 py-3.5 text-sm tabular-nums text-slate-500">
                 {formatDate(user.createdAt)}
               </TableCell>
-              <TableCell className="px-4 py-3 text-right">
+              <TableCell className="px-5 py-3.5 text-right">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-muted-foreground"
+                      className="h-8 w-8 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                       aria-label={`Acciones de ${user.name}`}
                     >
                       <MoreHorizontal className="h-4 w-4" />
@@ -121,7 +113,7 @@ export function UserTable({
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
+                      className="text-rose-600 focus:text-rose-700 focus:bg-rose-50"
                       onClick={() => onDelete(user)}
                     >
                       <Trash2 className="h-4 w-4" />

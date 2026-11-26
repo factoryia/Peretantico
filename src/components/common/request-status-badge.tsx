@@ -9,11 +9,19 @@ export type RequestStatusVariant =
   | "sin-estado";
 
 const variantStyles: Record<RequestStatusVariant, string> = {
-  nuevo: "rounded-full border-green-200 bg-green-100 text-green-800",
-  "en-proceso": "rounded-full border-yellow-200 bg-yellow-100 text-yellow-800",
-  completado: "rounded-full border-slate-200 bg-slate-200 text-slate-800",
-  cancelado: "rounded-full border-red-200 bg-red-100 text-red-800",
-  "sin-estado": "rounded-full border-slate-200 bg-slate-100 text-slate-500",
+  nuevo: "rounded-full border-emerald-200 bg-emerald-50 text-emerald-700",
+  "en-proceso": "rounded-full border-sky-200 bg-sky-50 text-sky-700",
+  completado: "rounded-full border-emerald-200 bg-emerald-50 text-emerald-700",
+  cancelado: "rounded-full border-rose-200 bg-rose-50 text-rose-700",
+  "sin-estado": "rounded-full border-slate-200 bg-slate-100 text-slate-600",
+};
+
+const dotStyles: Record<RequestStatusVariant, string> = {
+  nuevo: "bg-emerald-500",
+  "en-proceso": "bg-sky-500",
+  completado: "bg-emerald-500",
+  cancelado: "bg-rose-500",
+  "sin-estado": "bg-slate-400",
 };
 
 export function mapRequestStatusToLabel(status?: string | null): string {
@@ -79,8 +87,13 @@ export function RequestStatusBadge({
   return (
     <Badge
       variant="outline"
-      className={cn("px-3 py-1 text-xs font-semibold", variantStyles[variant], className)}
+      className={cn(
+        "inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium",
+        variantStyles[variant],
+        className
+      )}
     >
+      <span className={cn("h-1.5 w-1.5 rounded-full", dotStyles[variant])} />
       {resolvedLabel}
     </Badge>
   );

@@ -43,29 +43,17 @@ export function DistributorTable({
   onDelete,
 }: DistributorTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="surface-card overflow-hidden rounded-2xl">
       <Table>
         <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="px-4 text-xs font-medium text-muted-foreground">
-              Repartidor
-            </TableHead>
-            <TableHead className="px-4 text-xs font-medium text-muted-foreground">
-              Documento
-            </TableHead>
-            <TableHead className="px-4 text-xs font-medium text-muted-foreground">
-              Teléfono
-            </TableHead>
-            <TableHead className="px-4 text-xs font-medium text-muted-foreground">
-              Cobertura
-            </TableHead>
-            <TableHead className="px-4 text-xs font-medium text-muted-foreground">
-              Transporte
-            </TableHead>
-            <TableHead className="px-4 text-xs font-medium text-muted-foreground">
-              Estado
-            </TableHead>
-            <TableHead className="w-12 px-4 text-right text-xs font-medium text-muted-foreground">
+          <TableRow className="bg-slate-50/80 hover:bg-slate-50/80">
+            <TableHead className="px-5">Repartidor</TableHead>
+            <TableHead className="px-5">Documento</TableHead>
+            <TableHead className="px-5">Teléfono</TableHead>
+            <TableHead className="px-5">Cobertura</TableHead>
+            <TableHead className="px-5">Transporte</TableHead>
+            <TableHead className="px-5">Estado</TableHead>
+            <TableHead className="w-12 px-5 text-right">
               <span className="sr-only">Acciones</span>
             </TableHead>
           </TableRow>
@@ -73,53 +61,66 @@ export function DistributorTable({
         <TableBody>
           {distributors.map((distributor) => (
             <TableRow key={distributor.id}>
-              <TableCell className="px-4 py-3">
+              <TableCell className="px-5 py-3.5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Avatar className="h-8 w-8">
-                    <AvatarFallback className="bg-primary text-[11px] font-medium text-primary-foreground">
+                  <Avatar className="h-9 w-9 ring-1 ring-sky-200">
+                    <AvatarFallback className="bg-gradient-to-br from-sky-50 to-sky-100 text-[11px] font-semibold text-sky-700">
                       {getInitials(distributor.title || "?")}
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
+                    <p className="truncate text-sm font-semibold text-slate-900">
                       {distributor.title || "Sin nombre"}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
+                    <p className="truncate text-xs text-slate-500">
                       {distributor.email || "Sin correo"}
                     </p>
                   </div>
                 </div>
               </TableCell>
-              <TableCell className="px-4 py-3 text-sm text-muted-foreground">
+              <TableCell className="px-5 py-3.5 text-sm tabular-nums text-slate-700">
                 {distributor.documentNumber || "—"}
               </TableCell>
-              <TableCell className="px-4 py-3 text-sm tabular-nums text-muted-foreground">
+              <TableCell className="px-5 py-3.5 text-sm tabular-nums text-slate-700">
                 {distributor.phoneNumber || "—"}
               </TableCell>
-              <TableCell className="px-4 py-3 text-sm text-muted-foreground">
-                {distributor.coverageArea?.name || "—"}
+              <TableCell className="px-5 py-3.5 text-sm text-slate-700">
+                {distributor.coverageArea?.name ? (
+                  <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                    {distributor.coverageArea.name}
+                  </span>
+                ) : (
+                  "—"
+                )}
               </TableCell>
-              <TableCell className="px-4 py-3 text-sm text-muted-foreground">
+              <TableCell className="px-5 py-3.5 text-sm text-slate-600">
                 {distributor.transportationType?.name || "—"}
               </TableCell>
-              <TableCell className="px-4 py-3">
+              <TableCell className="px-5 py-3.5">
                 <span
                   className={
                     distributor.currentAvailability
-                      ? "text-xs font-medium text-emerald-700"
-                      : "text-xs font-medium text-muted-foreground"
+                      ? "inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700"
+                      : "inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600"
                   }
                 >
+                  <span
+                    className={
+                      distributor.currentAvailability
+                        ? "h-1.5 w-1.5 rounded-full bg-emerald-500"
+                        : "h-1.5 w-1.5 rounded-full bg-slate-400"
+                    }
+                  />
                   {distributor.currentAvailability ? "Disponible" : "No disponible"}
                 </span>
               </TableCell>
-              <TableCell className="px-4 py-3 text-right">
+              <TableCell className="px-5 py-3.5 text-right">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-muted-foreground"
+                      className="h-8 w-8 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                       aria-label={`Acciones de ${distributor.title}`}
                     >
                       <MoreHorizontal className="h-4 w-4" />
@@ -136,7 +137,7 @@ export function DistributorTable({
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
-                      className="text-destructive focus:text-destructive"
+                      className="text-rose-600 focus:text-rose-700 focus:bg-rose-50"
                       onClick={() => onDelete(distributor)}
                     >
                       <Trash2 className="h-4 w-4" />

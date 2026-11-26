@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, internalQuery, mutation, query, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -248,34 +248,63 @@ export const listAll = query({
 export const create = mutation({
   args: distributorRecordArgs,
   handler: async (ctx, args) => {
-    const existing = await ctx.db
-      .query("distributors")
-      .withIndex("by_documentNumber", (q) => q.eq("documentNumber", args.documentNumber))
-      .first();
-    if (existing) throw new Error("Ya existe un repartidor con esta cédula");
-
+    const documentNumber = args.documentNumber.trim();
+    const phoneNumber = args.phoneNumber.trim();
+    const title = args.title.trim();
     const email = args.email?.trim().toLowerCase();
-    if (!email) throw new Error("El correo es obligatorio para el acceso del repartidor");
+
+    if (!title) {
+      throw new ConvexError("El nombre del repartidor es obligatorio.");
+    }
+    if (!documentNumber) {
+      throw new ConvexError("El número de documento es obligatorio.");
+    }
+    if (!email) {
+      throw new ConvexError("El correo es obligatorio para el acceso del repartidor.");
+    }
+
+    const existingByDoc = await ctx.db
+      .query("distributors")
+      .withIndex("by_documentNumber", (q) => q.eq("documentNumber", documentNumber))
+      .first();
+    if (existingByDoc) {
+      throw new ConvexError(
+        `Ya existe un repartidor registrado con el documento ${documentNumber} (${existingByDoc.title}).`
+      );
+    }
+
+    const allDistributors = await ctx.db.query("distributors").collect();
+    const existingByEmail = allDistributors.find(
+      (d) => d.email?.trim().toLowerCase() === email
+    );
+    if (existingByEmail) {
+      throw new ConvexError(
+        `El correo ${email} ya está asignado al repartidor ${existingByEmail.title}. Use un correo distinto.`
+      );
+    }
 
     const userId = await ensureDistributorUser(ctx, {
       userId: args.userId,
       email,
-      title: args.title,
+      title,
       documentType: args.documentType,
-      documentNumber: args.documentNumber,
-      phoneNumber: args.phoneNumber,
+      documentNumber,
+      phoneNumber,
     });
+
+    const parsedEntryDate = args.entryDate ? new Date(args.entryDate).getTime() : Date.now();
+    const entryDateMs = Number.isFinite(parsedEntryDate) ? parsedEntryDate : Date.now();
 
     const distributorId = await ctx.db.insert("distributors", {
       userId,
-      title: args.title,
-      documentNumber: args.documentNumber,
+      title,
+      documentNumber,
       documentType: args.documentType,
-      phoneNumber: args.phoneNumber,
+      phoneNumber,
       email,
-      entryDate: new Date(args.entryDate).getTime(),
-      vehicleId: args.vehicleId,
-      observations: args.observations,
+      entryDate: entryDateMs,
+      vehicleId: args.vehicleId?.trim() || undefined,
+      observations: args.observations?.trim() || undefined,
       coverageAreaId: args.coverageAreaId,
       transportationTypeId: args.transportationTypeId,
       status: args.status,
@@ -284,7 +313,7 @@ export const create = mutation({
 
     await ctx.scheduler.runAfter(0, internal.distributorCredentials.provision, {
       email,
-      documentNumber: args.documentNumber,
+      documentNumber,
     });
 
     return distributorId;
@@ -311,21 +340,57 @@ export const update = mutation({
   handler: async (ctx, args) => {
     const { id, entryDate, ...rest } = args;
     const current = await ctx.db.get(id);
-    if (!current) throw new Error("Repartidor no encontrado");
+    if (!current) throw new ConvexError("Repartidor no encontrado.");
 
     const updates: Partial<Doc<"distributors">> = { ...rest };
+    if (rest.title !== undefined) {
+      updates.title = rest.title.trim();
+    }
+    if (rest.documentNumber !== undefined) {
+      updates.documentNumber = rest.documentNumber.trim();
+    }
+    if (rest.phoneNumber !== undefined) {
+      updates.phoneNumber = rest.phoneNumber.trim();
+    }
     if (rest.email !== undefined) {
       updates.email = rest.email.trim().toLowerCase() || undefined;
     }
     if (entryDate) {
-      updates.entryDate = new Date(entryDate).getTime();
+      const parsed = new Date(entryDate).getTime();
+      if (Number.isFinite(parsed)) {
+        updates.entryDate = parsed;
+      }
     }
 
     const nextEmail = (updates.email ?? current.email)?.trim().toLowerCase();
-    const nextDocument = updates.documentNumber ?? current.documentNumber;
-    const nextTitle = updates.title ?? current.title;
+    const nextDocument = (updates.documentNumber ?? current.documentNumber).trim();
+    const nextTitle = (updates.title ?? current.title).trim();
     const nextDocumentType = updates.documentType ?? current.documentType;
-    const nextPhone = updates.phoneNumber ?? current.phoneNumber;
+    const nextPhone = (updates.phoneNumber ?? current.phoneNumber).trim();
+
+    if (nextDocument && nextDocument !== current.documentNumber) {
+      const duplicateDoc = await ctx.db
+        .query("distributors")
+        .withIndex("by_documentNumber", (q) => q.eq("documentNumber", nextDocument))
+        .first();
+      if (duplicateDoc && duplicateDoc._id !== id) {
+        throw new ConvexError(
+          `Ya existe otro repartidor con el documento ${nextDocument} (${duplicateDoc.title}).`
+        );
+      }
+    }
+
+    if (nextEmail && nextEmail !== current.email?.trim().toLowerCase()) {
+      const allDistributors = await ctx.db.query("distributors").collect();
+      const duplicateEmail = allDistributors.find(
+        (d) => d._id !== id && d.email?.trim().toLowerCase() === nextEmail
+      );
+      if (duplicateEmail) {
+        throw new ConvexError(
+          `El correo ${nextEmail} ya pertenece al repartidor ${duplicateEmail.title}.`
+        );
+      }
+    }
 
     if (nextEmail) {
       const userId = await ensureDistributorUser(ctx, {

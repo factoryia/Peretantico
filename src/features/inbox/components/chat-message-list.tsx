@@ -35,8 +35,10 @@ export function ChatMessageList({
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const grouped = useMemo(() => {
-    const items: Array<{ type: "day"; key: string; label: string } | { type: "msg"; message: ChatMessage }> =
-      [];
+    const items: Array<
+      | { type: "day"; key: string; label: string }
+      | { type: "msg"; message: ChatMessage }
+    > = [];
     let lastDay = "";
     for (const message of messages) {
       const key = dayKey(message.createdAt);
@@ -54,11 +56,11 @@ export function ChatMessageList({
   }, [messages]);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <div className="min-h-full space-y-3 px-4 py-5 md:px-8">
+    <div className="min-h-0 flex-1 overflow-y-auto whatsapp-wallpaper">
+      <div className="mx-auto flex min-h-full max-w-4xl flex-col space-y-2.5 px-4 py-5 md:px-10">
         {grouped.length === 0 ? (
           <div className="flex justify-center py-10">
-            <span className="text-xs text-muted-foreground">
+            <span className="rounded-lg bg-white/90 px-3.5 py-1.5 text-xs font-medium text-slate-600 shadow-xs">
               Sin mensajes. El historial se guarda automáticamente.
             </span>
           </div>
@@ -66,7 +68,7 @@ export function ChatMessageList({
           grouped.map((item) =>
             item.type === "day" ? (
               <div key={item.key} className="flex justify-center py-2">
-                <span className="text-[11px] font-medium text-muted-foreground">
+                <span className="rounded-lg border border-black/[0.05] bg-white/95 px-3 py-1 text-[11px] font-medium capitalize text-slate-600 shadow-xs">
                   {item.label}
                 </span>
               </div>

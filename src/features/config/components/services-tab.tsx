@@ -117,29 +117,17 @@ export const ServicesTab = () => {
           setIsAlertOpen(open);
         }}
       />
-      <div className="space-y-4 pb-4">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between gap-4">
+      <div className="space-y-6 pb-4">
+        <Card className="overflow-hidden py-0 gap-0">
+          <CardHeader className="border-b border-slate-200/80 bg-gradient-to-r from-sky-50/70 via-white to-white px-6 py-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <CardTitle className="text-2xl font-bold tracking-tight">
+                <CardTitle className="text-lg font-semibold tracking-tight text-slate-900">
                   Gestión de Servicios
                 </CardTitle>
-                <CardDescription className="text-base">
-                  Mantén un catálogo actualizado de tipos de servicio.
+                <CardDescription className="text-xs text-slate-500 mt-1">
+                  Mantén un catálogo actualizado de tipos de servicio y campos dinámicos.
                 </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-blue-100 bg-blue-50/40 p-4">
-              <div>
-                <h3 className="text-base font-semibold text-blue-900 border-l-4 border-blue-600 pl-3">
-                  Nuevo servicio
-                </h3>
-                <p className="text-sm text-muted-foreground mt-2 pl-3">
-                  Crea o edita tipos de servicio. El formulario se abre en un modal amplio.
-                </p>
               </div>
               <ServiceDialog
                 open={isDialogOpen}
@@ -154,6 +142,8 @@ export const ServicesTab = () => {
                 setIsDialogOpen={setIsDialogOpen}
               />
             </div>
+          </CardHeader>
+          <CardContent className="p-5">
             <SearchInput
               placeholder="Buscar servicios..."
               value={searchTerm}
@@ -161,16 +151,16 @@ export const ServicesTab = () => {
             />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Lista de Servicios</CardTitle>
-            <CardDescription>
+        <Card className="overflow-hidden py-0 gap-0">
+          <CardHeader className="border-b border-slate-200/80 px-6 py-4">
+            <CardTitle className="text-base font-semibold text-slate-900">Lista de Servicios</CardTitle>
+            <CardDescription className="text-xs text-slate-500">
               {isLoadingServices
                 ? "Cargando servicios..."
                 : `${filteredServices.length} servicio(s) encontrado(s)`}
             </CardDescription>
           </CardHeader>
-          <CardContent className="pb-8">
+          <CardContent className="p-5">
             <>
               <ServiceTable
                 services={services}

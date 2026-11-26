@@ -43,6 +43,7 @@ import {
   FileText,
   Plus,
   Edit,
+  type LucideIcon,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { DISTRIBUTORS_QUERY_KEY } from "../constants/query-keys";
@@ -56,6 +57,23 @@ interface DistributorDialogProps {
   coverageAreas: TaxonomyTerm[];
   transportationTypes: TaxonomyTerm[];
   distributor?: Distributor | null;
+}
+
+function getEmptyDistributorValues(): DistributorFormValues {
+  return {
+    title: "",
+    documentNumber: "",
+    documentTypeId: "",
+    phoneNumber: "",
+    email: "",
+    coverageAreaId: "",
+    transportationTypeId: "",
+    vehicleId: "",
+    status: true,
+    currentAvailability: true,
+    entryDate: new Date().toISOString().split("T")[0],
+    observations: "",
+  };
 }
 
 export function DistributorDialog({
@@ -94,25 +112,28 @@ export function DistributorDialog({
   const transportationManagerItems = transportationTypes;
   const coverageManagerItems = coverageAreas;
 
+  const [keepOpenAfterCreate, setKeepOpenAfterCreate] = useState(false);
+
+  const extractConvexError = (error: unknown, fallback: string): string => {
+    if (error && typeof error === "object" && "data" in error) {
+      const data = (error as { data: unknown }).data;
+      if (typeof data === "string" && data.trim()) return data;
+      if (data && typeof data === "object" && "message" in data && typeof (data as { message: unknown }).message === "string") {
+        return (data as { message: string }).message;
+      }
+    }
+    if (error instanceof Error && error.message && !error.message.includes("Server Error") && !error.message.startsWith("[CONVEX")) {
+      return error.message;
+    }
+    return fallback;
+  };
+
   const form = useForm<DistributorFormValues>({
     resolver: zodResolver(distributorSchema),
-    defaultValues: {
-      title: "",
-      documentNumber: "",
-      documentTypeId: "",
-      phoneNumber: "",
-      email: "",
-      coverageAreaId: "",
-      transportationTypeId: "",
-      vehicleId: "",
-      status: true,
-      currentAvailability: true,
-      entryDate: "",
-      observations: "",
-    },
+    defaultValues: getEmptyDistributorValues(),
   });
 
-  const { isValid, isSubmitting } = form.formState;
+  const { isSubmitting } = form.formState;
 
   useEffect(() => {
     if (distributor) {
@@ -131,33 +152,23 @@ export function DistributorDialog({
         status: distributor.status,
       });
     } else {
-      form.reset({
-        title: "",
-        currentAvailability: true,
-        status: true,
-        documentNumber: "",
-        entryDate: "",
-        vehicleId: "",
-        email: "",
-        observations: "",
-        phoneNumber: "",
-        documentTypeId: "",
-        coverageAreaId: "",
-        transportationTypeId: "",
-      });
+      form.reset(getEmptyDistributorValues());
     }
   }, [isEditing, distributor, form, open]);
 
   const handleSubmit = async (values: DistributorFormValues) => {
     try {
       const { documentTypeId, ...restValues } = values;
-      
+
       const payload = {
         ...restValues,
+        title: values.title.trim(),
+        documentNumber: values.documentNumber.trim(),
+        phoneNumber: values.phoneNumber.trim(),
         documentType: documentTypeId,
-        email: values.email || undefined,
-        vehicleId: values.vehicleId || undefined,
-        observations: values.observations || undefined,
+        email: values.email.trim().toLowerCase(),
+        vehicleId: values.vehicleId?.trim() || undefined,
+        observations: values.observations?.trim() || undefined,
         coverageAreaId: values.coverageAreaId as Id<"coverageAreas">,
         transportationTypeId: values.transportationTypeId as Id<"transportationTypes">,
       };
@@ -179,21 +190,44 @@ export function DistributorDialog({
       toast.success(
         distributor
           ? "Repartidor actualizado. Acceso: correo + número de cédula."
-          : "Repartidor creado. Acceso: correo + número de cédula como contraseña."
+          : "Repartidor registrado. Acceso: correo + número de cédula como contraseña."
       );
-      onOpenChange(false);
-      form.reset();
+
+      if (!distributor && keepOpenAfterCreate) {
+        setKeepOpenAfterCreate(false);
+        form.reset({
+          ...getEmptyDistributorValues(),
+          documentTypeId: values.documentTypeId,
+          coverageAreaId: values.coverageAreaId,
+          transportationTypeId: values.transportationTypeId,
+        });
+      } else {
+        setKeepOpenAfterCreate(false);
+        onOpenChange(false);
+        form.reset(getEmptyDistributorValues());
+      }
     } catch (error) {
-      toast.error(
+      const msg = extractConvexError(
+        error,
         distributor
-          ? "Error al actualizar el repartidor"
-          : "Error al crear el repartidor"
+          ? "No se pudo actualizar el repartidor."
+          : "No se pudo registrar el repartidor."
+      );
+      const lower = msg.toLowerCase();
+      if (lower.includes("documento") || lower.includes("cédula")) {
+        form.setError("documentNumber", { type: "server", message: msg });
+      } else if (lower.includes("correo")) {
+        form.setError("email", { type: "server", message: msg });
+      }
+      toast.error(
+        distributor ? "Error al actualizar el repartidor" : "Error al registrar el repartidor",
+        { description: msg }
       );
       console.error("Error al guardar el repartidor", error);
     }
   };
 
-  const sectionHeader = (icon: any, title: string) => {
+  const sectionHeader = (icon: LucideIcon, title: string) => {
     const Icon = icon;
     return (
       <div className="flex items-center gap-2.5 pb-2 mb-4 border-b border-gray-100">
@@ -488,7 +522,7 @@ export function DistributorDialog({
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
                       <FormLabel className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                        Email
+                        Email <RequiredDot />
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -603,19 +637,32 @@ export function DistributorDialog({
 
             <RequiredFormMessage />
 
-            <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-100">
+            <div className="flex flex-col sm:flex-row justify-end gap-2.5 pt-6 border-t border-gray-100">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
-                className="h-11 px-6 border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl font-bold text-[13px] uppercase tracking-wide transition-all"
+                className="h-11 px-5 border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl font-bold text-[12px] uppercase tracking-wide transition-all"
               >
                 Cancelar
               </Button>
+              {!isEditing ? (
+                <Button
+                  disabled={isSubmitting}
+                  type="submit"
+                  variant="outline"
+                  onClick={() => setKeepOpenAfterCreate(true)}
+                  className="h-11 px-5 border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-xl font-bold text-[12px] uppercase tracking-wide transition-all flex items-center gap-2"
+                >
+                  <Plus className="size-4" />
+                  Guardar y crear otro
+                </Button>
+              ) : null}
               <Button
-                disabled={!isValid || isSubmitting}
+                disabled={isSubmitting}
                 type="submit"
-                className="h-11 px-8 bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/20 rounded-xl font-bold text-[13px] uppercase tracking-wide transition-all flex items-center gap-2"
+                onClick={() => setKeepOpenAfterCreate(false)}
+                className="h-11 px-7 bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/20 rounded-xl font-bold text-[12px] uppercase tracking-wide transition-all flex items-center gap-2"
               >
                 {isSubmitting ? (
                   <Loader className="size-4 animate-spin" />

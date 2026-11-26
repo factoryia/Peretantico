@@ -29,32 +29,24 @@ export function PaymentHistoryTable({ payments }: PaymentHistoryTableProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 px-1">
-        <div className="p-1.5 bg-amber-50 rounded-lg text-amber-600">
+      <div className="flex items-center gap-2.5 px-1">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-700 ring-1 ring-amber-200/70">
           <History className="h-4 w-4" />
         </div>
-        <h3 className="text-lg font-bold text-gray-900">Historial de Pagos Realizados</h3>
+        <h3 className="text-base font-semibold text-slate-900">
+          Historial de Pagos Realizados
+        </h3>
       </div>
-      
-      <div className="rounded-2xl border border-gray-100 bg-white overflow-hidden shadow-sm">
-        <Table className="w-full min-w-[800px]">
-          <TableHeader className="bg-gray-50/50">
-            <TableRow className="hover:bg-transparent border-b border-gray-100">
-              <TableHead className="font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6">
-                ID Pago
-              </TableHead>
-              <TableHead className="font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6">
-                Fecha
-              </TableHead>
-              <TableHead className="font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6">
-                Concepto
-              </TableHead>
-              <TableHead className="font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6 text-right">
-                Valor Total
-              </TableHead>
-              <TableHead className="text-center font-bold text-[11px] uppercase tracking-wider text-slate-500 py-4 px-6">
-                Estado
-              </TableHead>
+
+      <div className="rounded-2xl border border-slate-200/80 bg-white overflow-hidden">
+        <Table className="w-full min-w-[760px]">
+          <TableHeader>
+            <TableRow className="bg-slate-50/80 hover:bg-slate-50/80">
+              <TableHead className="py-3.5 px-5">ID Pago</TableHead>
+              <TableHead className="py-3.5 px-5">Fecha</TableHead>
+              <TableHead className="py-3.5 px-5">Concepto</TableHead>
+              <TableHead className="py-3.5 px-5 text-right">Valor Total</TableHead>
+              <TableHead className="text-center py-3.5 px-5">Estado</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -62,43 +54,44 @@ export function PaymentHistoryTable({ payments }: PaymentHistoryTableProps) {
               <TableRow>
                 <TableCell
                   colSpan={5}
-                  className="text-center py-12 text-muted-foreground italic bg-slate-50/30"
+                  className="text-center py-12 text-slate-500"
                 >
                   <div className="flex flex-col items-center gap-2">
-                    <ReceiptText className="h-8 w-8 text-slate-200" />
-                    <span>No hay registros de pagos previos para este repartidor.</span>
+                    <ReceiptText className="h-8 w-8 text-slate-400" />
+                    <span className="text-sm">
+                      No hay registros de pagos previos para este repartidor.
+                    </span>
                   </div>
                 </TableCell>
               </TableRow>
             ) : (
               payments.map((payment) => (
-                <TableRow
-                  key={payment.id}
-                  className="hover:bg-slate-50/50 transition-colors border-b border-gray-50 even:bg-slate-50/20"
-                >
-                  <TableCell className="font-medium text-gray-900 py-4 px-6 text-[13px]">
-                    {payment.id.split("-").pop()?.toUpperCase() || payment.id}
+                <TableRow key={payment.id}>
+                  <TableCell className="py-3.5 px-5">
+                    <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-700">
+                      {payment.id.split("-").pop()?.toUpperCase() || payment.id}
+                    </span>
                   </TableCell>
-                  <TableCell className="text-slate-500 font-medium py-4 px-6 text-sm">
+                  <TableCell className="text-slate-500 tabular-nums py-3.5 px-5 text-xs">
                     {payment.createdAt
                       ? format(new Date(payment.createdAt), "dd/MM/yyyy HH:mm", {
                           locale: es,
                         })
                       : "N/A"}
                   </TableCell>
-                  <TableCell className="text-slate-600 font-medium py-4 px-6 text-sm max-w-[300px] truncate">
+                  <TableCell className="text-slate-800 font-medium py-3.5 px-5 text-sm max-w-[300px] truncate">
                     {payment.title || payment.observations || "Pago de servicios"}
                   </TableCell>
-                  <TableCell className="text-right font-bold text-slate-900 py-4 px-6 text-sm">
+                  <TableCell className="text-right font-bold text-emerald-700 tabular-nums py-3.5 px-5 text-sm">
                     {formatCurrency(payment.totalAmount)}
                   </TableCell>
-                  <TableCell className="text-center py-4 px-6">
+                  <TableCell className="text-center py-3.5 px-5">
                     <Badge
                       variant="outline"
-                      className={`rounded-full shadow-none font-bold text-[10px] uppercase tracking-wider px-3 ${
+                      className={`rounded-full font-semibold text-[10px] uppercase tracking-wider px-2.5 py-0.5 ${
                         payment.status === "Pagado"
-                          ? "bg-green-100 text-green-700 border-none"
-                          : "bg-amber-100 text-amber-700 border-none"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-amber-50 text-amber-700 border-amber-200"
                       }`}
                     >
                       {payment.status || "Pagado"}

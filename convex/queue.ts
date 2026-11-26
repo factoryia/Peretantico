@@ -96,6 +96,11 @@ export const enqueueInbound = internalMutation({
       const newMediaTypes = [...(existingPending.batchedMediaTypes ?? [])];
       if (args.mediaType) newMediaTypes.push(args.mediaType);
 
+      const newMediaFilenames = [...(existingPending.batchedMediaFilenames ?? [])];
+      if (args.mediaUrl || args.mediaType) {
+        newMediaFilenames.push(args.mediaFilename || (args.mediaType === "document" ? "documento.pdf" : "archivo"));
+      }
+
       // Extend debounce window
       const newDebounceUntil = now + debounceMs;
 
@@ -104,6 +109,7 @@ export const enqueueInbound = internalMutation({
         batchedMediaIds: newMediaIds,
         batchedMediaUrls: newMediaUrls,
         batchedMediaTypes: newMediaTypes,
+        batchedMediaFilenames: newMediaFilenames,
         hasMedia: true,
         debounceUntil: newDebounceUntil,
         // Keep the latest media info as primary (for single-file case)
@@ -132,6 +138,10 @@ export const enqueueInbound = internalMutation({
       batchedMediaIds: args.mediaId ? [args.mediaId] : [],
       batchedMediaUrls: args.mediaUrl ? [args.mediaUrl] : [],
       batchedMediaTypes: args.mediaType ? [args.mediaType] : [],
+      batchedMediaFilenames:
+        args.mediaUrl || args.mediaType
+          ? [args.mediaFilename || (args.mediaType === "document" ? "documento.pdf" : "archivo")]
+          : [],
       hasMedia,
       status: "pending",
       attempts: 0,

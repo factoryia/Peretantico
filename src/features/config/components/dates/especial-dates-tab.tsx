@@ -143,24 +143,21 @@ export function SpecialDatesTab() {
         onOpenChange={setIsDetailDialogOpen}
         viewingDate={viewingDate}
       />
-      <div className="space-y-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl font-bold tracking-tight">
-              Fechas Especiales
-            </CardTitle>
-            <CardDescription>
-              Gestiona fechas especiales para el sistema de notificaciones.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap flex-col sm:flex-row sm:items-center justify-between space-y-2">
-              <SearchInput
-                placeholder="Buscar fechas especiales..."
-                value={searchTerm}
-                onValueChange={setSearchTerm}
-              />
+      <div className="space-y-6">
+        <Card className="overflow-hidden py-0 gap-0">
+          <CardHeader className="border-b border-slate-200/80 bg-gradient-to-r from-sky-50/70 via-white to-white px-6 py-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <CardTitle className="text-lg font-semibold tracking-tight text-slate-900">
+                  Fechas Especiales
+                </CardTitle>
+                <CardDescription className="text-xs text-slate-500 mt-1">
+                  Gestiona fechas especiales para el sistema de notificaciones.
+                </CardDescription>
+              </div>
               <Button
+                size="sm"
+                className="h-9 px-4"
                 onClick={() => {
                   setEditingDate(null);
                   setIsDialogOpen(true);
@@ -169,18 +166,25 @@ export function SpecialDatesTab() {
                 Nueva Fecha
               </Button>
             </div>
+          </CardHeader>
+          <CardContent className="p-5">
+            <SearchInput
+              placeholder="Buscar fechas especiales..."
+              value={searchTerm}
+              onValueChange={setSearchTerm}
+            />
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Lista de Fechas Especiales</CardTitle>
-            <CardDescription>
+        <Card className="overflow-hidden py-0 gap-0">
+          <CardHeader className="border-b border-slate-200/80 px-6 py-4">
+            <CardTitle className="text-base font-semibold text-slate-900">Lista de Fechas Especiales</CardTitle>
+            <CardDescription className="text-xs text-slate-500">
               {isLoading
                 ? "Cargando..."
                 : `${specialDates.length} fecha(s) encontrada(s)`}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-5">
             {isLoading ? (
               <TableSkeleton />
             ) : (

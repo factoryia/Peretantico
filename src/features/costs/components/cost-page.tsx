@@ -151,30 +151,30 @@ export default function CostManagementPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-[1200px] mx-auto pb-20 px-4 sm:px-6">
+    <div className="space-y-6 max-w-[1320px] mx-auto pb-16">
       {/* --- Filtros (Compacto) --- */}
       {!isDistributor && (
-        <Card className="shadow-none shadow-slate-100 border bg-white rounded-3xl overflow-hidden transition-all hover:shadow-blue-950/30">
-          <CardContent className="flex justify-between items-center p-4 sm:p-5 pt-0">
-            <div className="flex items-center gap-3">
-              <div className="p-1.5 bg-blue-100 rounded-lg text-blue-600">
+        <section className="surface-card rounded-2xl overflow-hidden">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 bg-gradient-to-r from-sky-50/70 via-white to-white">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/70">
                 <Filter className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-gray-900">
+                <h3 className="text-base font-semibold text-slate-900">
                   Filtrar solicitudes completadas
                 </h3>
-                <p className="text-sm font-medium text-slate-500">
-                  Solo aparecen entregas marcadas como completadas por el repartidor, pendientes de liquidación
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Solo aparecen entregas completadas por el repartidor pendientes de liquidación
                 </p>
               </div>
             </div>
-            <div className="max-w-md">
+            <div className="w-full md:w-80 shrink-0">
               <FilterSelect
                 placeholder={
                   isLoadingDistributors
                     ? "Cargando repartidores..."
-                    : "Seleccione un repartidor para liquidar..."
+                    : "Seleccione un repartidor..."
                 }
                 options={distributorOptions}
                 value={selectedDistributorId}
@@ -183,55 +183,55 @@ export default function CostManagementPage() {
                 className="w-full h-10"
               />
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
 
       {/* --- Contenido Principal --- */}
       {!selectedDistributorId ? (
-        <div className="flex flex-col items-center justify-center py-20 px-4 animate-in fade-in zoom-in-95 duration-500">
-          <div className="p-5 bg-slate-50 rounded-full mb-6 border border-slate-100 shadow-inner">
-            <Wallet className="h-12 w-12 text-slate-300" />
+        <div className="surface-card rounded-2xl border-dashed flex flex-col items-center justify-center py-20 px-4">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-sky-50 ring-1 ring-sky-200/70 mb-5 shadow-xs">
+            <Wallet className="h-8 w-8 text-sky-600" />
           </div>
-          <h2 className="text-xl font-bold text-slate-800 text-center">
+          <h2 className="text-lg font-bold text-slate-900 text-center">
             Gestión de Pagos
           </h2>
-          <p className="text-slate-500 text-center mt-2 max-w-sm font-medium text-sm">
+          <p className="text-slate-500 text-center mt-1.5 max-w-md text-sm leading-relaxed">
             {isDistributor
               ? "Cargando tus solicitudes pendientes de pago..."
               : "Seleccione un repartidor en el filtro superior para ver las solicitudes pendientes de pago y proceder con la liquidación de servicios."}
           </p>
         </div>
       ) : (
-        <Card className="shadow-2xl shadow-slate-100 border bg-white rounded-3xl overflow-hidden transition-all hover:shadow-blue-950/30 animate-in fade-in slide-in-from-bottom-4 duration-500 pt-0">
-          <CardHeader className="border-b bg-slate-50/30 p-6 sm:p-8">
+        <Card className="overflow-hidden py-0 gap-0">
+          <CardHeader className="border-b border-slate-200/80 bg-gradient-to-r from-sky-50/80 via-white to-white p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="p-2.5 bg-blue-600 rounded-xl shadow-lg shadow-blue-200">
-                  <Wallet className="h-5 w-5 text-white" />
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/70">
+                  <Wallet className="h-5 w-5" />
                 </div>
                 <div>
-                  <h1 className="text-xl font-medium pb-1 tracking-tight text-gray-900">
+                  <h1 className="text-lg font-semibold tracking-tight text-slate-900">
                     {isDistributor ? "Mis Pagos Pendientes" : "Gestión de Pagos"}
                   </h1>
-                  <p className="text-[11px] font-semibold text-gray-500 mt-0.5 uppercase tracking-widest leading-none">
+                  <p className="text-xs font-medium text-sky-700 mt-0.5">
                     {isDistributor
                       ? "Visualiza tus servicios completados pendientes de pago"
-                      : `Liquidación de servicios: ${selectedDistributorName}`}
+                      : `Liquidación de servicios · ${selectedDistributorName}`}
                   </p>
                 </div>
               </div>
               <Badge
                 variant="outline"
-                className="w-fit h-6 px-3 bg-blue-50 text-blue-700 border-blue-100 font-bold uppercase text-[9px] tracking-widest rounded-full"
+                className="w-fit px-3 py-1 bg-sky-50 text-sky-700 border-sky-200 font-semibold text-xs rounded-full"
               >
-                {finishedRequests.length} Solicitudes Pendientes de Pago
+                {finishedRequests.length} Solicitudes Pendientes
               </Badge>
             </div>
           </CardHeader>
           <CardContent className="p-0">
             {isLoadingRequests ? (
-              <div className="p-10">
+              <div className="p-8">
                 <TableSkeleton />
               </div>
             ) : (
@@ -245,16 +245,16 @@ export default function CostManagementPage() {
 
                 {/* --- Acciones de Pago --- */}
                 {selectedRequests.length > 0 && !isDistributor && (
-                  <div className="flex items-center justify-between p-5 bg-blue-600 rounded-2xl shadow-xl shadow-blue-200 animate-in zoom-in-95 duration-300">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-white/20 rounded-lg text-white">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border border-sky-200 bg-gradient-to-r from-sky-50 via-blue-50/70 to-indigo-50/60 shadow-xs">
+                    <div className="flex items-center gap-3.5">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-sky-700 ring-1 ring-sky-200">
                         <Calculator className="h-5 w-5" />
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-white font-black uppercase text-xs tracking-widest">
+                        <span className="text-sky-700 font-bold uppercase text-[11px] tracking-wider">
                           Resumen de Selección
                         </span>
-                        <span className="text-white/90 text-[13px] font-bold">
+                        <span className="text-slate-900 text-sm font-semibold">
                           {selectedRequests.length}{" "}
                           {selectedRequests.length === 1
                             ? "solicitud seleccionada"
@@ -264,7 +264,7 @@ export default function CostManagementPage() {
                     </div>
                     <Button
                       onClick={handleCalculatePayment}
-                      className="bg-white hover:bg-slate-50 text-blue-700 font-black flex items-center gap-2 shadow-lg px-8 py-6 h-auto transition-all hover:scale-[1.05] rounded-xl uppercase text-xs tracking-wider active:scale-95"
+                      className="h-11 px-6 rounded-xl font-semibold"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       Liquidar Servicios
@@ -273,10 +273,10 @@ export default function CostManagementPage() {
                 )}
 
                 {/* --- Historial de Pagos (Abajo) --- */}
-                <div className="pt-8 border-t border-slate-100">
+                <div className="pt-6 border-t border-slate-200/80">
                   {isLoadingHistory ? (
                     <div className="p-4 space-y-4">
-                      <div className="h-6 w-48 bg-slate-100 animate-pulse rounded" />
+                      <div className="h-6 w-48 bg-slate-200 animate-pulse rounded" />
                       <TableSkeleton />
                     </div>
                   ) : (

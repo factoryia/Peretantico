@@ -253,35 +253,40 @@ export function RequestsTable({
   }
 
   return (
-    <div className="rounded-3xl border bg-white overflow-hidden">
-      <div className="p-8 border-b bg-white">
-        <h3 className="text-lg font-semibold leading-none tracking-tight">
-          Solicitudes
-        </h3>
-        <p className="text-sm text-muted-foreground mt-1">
-          {totalItems} solicitud(es) encontrada(s)
-        </p>
+    <div className="surface-card rounded-2xl overflow-hidden">
+      <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-200/80">
+        <div>
+          <h3 className="text-base font-semibold leading-none tracking-tight text-slate-900">
+            Listado de Solicitudes
+          </h3>
+          <p className="text-xs text-slate-500 mt-1.5">
+            {totalItems} {totalItems === 1 ? "solicitud encontrada" : "solicitudes encontradas"}
+          </p>
+        </div>
+        <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold tabular-nums text-sky-700">
+          Página {currentPage} de {Math.max(1, totalPages)}
+        </span>
       </div>
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader className="bg-gray-100">
-            <TableRow>
-              <TableHead className="w-[150px] font-semibold text-xs uppercase tracking-wider text-muted-foreground py-4 px-6">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="w-[150px] py-3.5 px-6">
                 Número
               </TableHead>
-              <TableHead className="font-semibold text-xs uppercase tracking-wider text-muted-foreground py-4 px-6">
+              <TableHead className="py-3.5 px-6">
                 Cliente
               </TableHead>
-              <TableHead className="font-semibold text-xs uppercase tracking-wider text-muted-foreground py-4 px-6">
+              <TableHead className="py-3.5 px-6">
                 Servicio
               </TableHead>
-              <TableHead className="font-semibold text-xs uppercase tracking-wider text-muted-foreground py-4 px-6">
+              <TableHead className="py-3.5 px-6">
                 Repartidor
               </TableHead>
-              <TableHead className="font-semibold text-xs uppercase tracking-wider text-muted-foreground py-4 px-6">
+              <TableHead className="py-3.5 px-6">
                 Estado
               </TableHead>
-              <TableHead className="text-center font-semibold text-xs uppercase tracking-wider text-muted-foreground py-4 px-6">
+              <TableHead className="text-center py-3.5 px-6">
                 Acciones
               </TableHead>
             </TableRow>
@@ -305,10 +310,10 @@ export function RequestsTable({
 
               const mapRequestStatusToVariant = (
                 status?: string | null,
-              ): "nuevo" | "en-proceso" | "completado" | "cancelado" | "sin-estado" => {
+              ): "nuevo" | "en-proceso" | "atendida" | "completado" | "cancelado" | "sin-estado" => {
                 switch (status) {
                   case "Atendida":
-                    return "completado";
+                    return "atendida";
                   case "EnProceso":
                     return "en-proceso";
                   case "Finalizada":
@@ -353,67 +358,82 @@ export function RequestsTable({
 
               const statusStyles = {
                 nuevo:
-                  "bg-green-100 text-green-900 hover:bg-green-100/80 border-none",
+                  "bg-emerald-50 text-emerald-700 border-emerald-200",
                 "en-proceso":
-                  "bg-yellow-100 text-yellow-900 hover:bg-yellow-100/80 border-none",
+                  "bg-amber-50 text-amber-700 border-amber-200",
+                atendida:
+                  "bg-indigo-50 text-indigo-700 border-indigo-200",
                 completado:
-                  "bg-gray-200 text-gray-800 hover:bg-gray-200/80 border-none",
+                  "bg-emerald-50 text-emerald-700 border-emerald-200",
                 cancelado:
-                  "bg-red-100 text-red-900 hover:bg-red-100/80 border-none",
+                  "bg-rose-50 text-rose-700 border-rose-200",
                 "sin-estado":
-                  "bg-gray-100 text-gray-500 hover:bg-gray-100/80 border border-gray-200",
+                  "bg-slate-100 text-slate-600 border-slate-200",
+              };
+
+              const dotStyles = {
+                nuevo: "bg-emerald-500",
+                "en-proceso": "bg-amber-500",
+                atendida: "bg-indigo-500",
+                completado: "bg-emerald-500",
+                cancelado: "bg-rose-500",
+                "sin-estado": "bg-slate-400",
               };
 
               return (
-                <TableRow
-                  key={requestData.id}
-                  className="hover:bg-muted/30 transition-colors even:bg-gray-100"
-                >
-                  <TableCell className="font-medium text-sm py-4 px-6">
-                    {requestData.field_application_number}
+                <TableRow key={requestData.id}>
+                  <TableCell className="py-3.5 px-6">
+                    <span className="inline-flex items-center rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 font-mono text-xs font-semibold text-sky-700">
+                      {requestData.field_application_number}
+                    </span>
                   </TableCell>
-                  <TableCell className="py-4 px-6">
+                  <TableCell className="py-3.5 px-6">
                     <div className="flex flex-col">
                       {requestData.applicant?.name &&
                       requestData.applicant.name !== "Unknown" ? (
-                        <span className="font-bold text-gray-900">
+                        <span className="font-semibold text-slate-900 text-sm">
                           {requestData.applicant.name}
                         </span>
                       ) : (
-                        <span className="text-muted-foreground/60 italic text-sm">
+                        <span className="text-slate-400 italic text-xs">
                           Sin nombre
                         </span>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="py-4 px-6">
-                    <span className="text-muted-foreground text-sm">
+                  <TableCell className="py-3.5 px-6">
+                    <span className="text-slate-600 text-sm">
                       {getServiceTitle(serviceType)}
                     </span>
                   </TableCell>
-                  <TableCell className="py-4 px-6">
-                    <span className="text-muted-foreground text-sm">
-                      {requestData.distributor?.name
-                        ? requestData.distributor?.name
-                        : "Sin asignar"}
-                    </span>
+                  <TableCell className="py-3.5 px-6">
+                    {requestData.distributor?.name ? (
+                      <span className="text-slate-800 text-sm font-medium">
+                        {requestData.distributor.name}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-500">
+                        Sin asignar
+                      </span>
+                    )}
                   </TableCell>
-                  <TableCell className="py-4 px-6">
+                  <TableCell className="py-3.5 px-6">
                     <Badge
                       variant="outline"
-                      className={`rounded-full shadow-none font-medium ${statusStyles[variant]}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusStyles[variant]}`}
                     >
+                      <span className={`h-1.5 w-1.5 rounded-full ${dotStyles[variant]}`} />
                       {statusLabel}
                     </Badge>
                   </TableCell>
 
-                  <TableCell className="py-4 px-6">
+                  <TableCell className="py-3.5 px-6">
                     <div className="flex items-center justify-center gap-1">
                       <Button
                         variant="ghost"
                         size="icon"
                         onClick={() => handleViewDetail(requestData)}
-                        className="h-8 w-8 text-muted-foreground hover:text-amber-600 hover:bg-amber-50"
+                        className="h-8 w-8 text-slate-500 hover:text-sky-700 hover:bg-sky-50"
                         title="Ver detalle"
                         disabled={isFetching}
                       >
@@ -423,7 +443,7 @@ export function RequestsTable({
                         variant="ghost"
                         size="icon"
                         onClick={() => handleEditRequest(requestData)}
-                        className="h-8 w-8 text-muted-foreground hover:text-amber-600 hover:bg-amber-50"
+                        className="h-8 w-8 text-slate-500 hover:text-amber-700 hover:bg-amber-50"
                         title="Editar"
                         disabled={isFetching}
                       >
@@ -434,7 +454,7 @@ export function RequestsTable({
                         variant="ghost"
                         size="icon"
                         onClick={() => setDeleteRequestId(requestData.id)}
-                        className="h-8 w-8 text-muted-foreground hover:text-red-600 hover:bg-red-50"
+                        className="h-8 w-8 text-slate-500 hover:text-rose-700 hover:bg-rose-50"
                         title="Eliminar"
                         disabled={isFetching}
                       >
@@ -449,7 +469,7 @@ export function RequestsTable({
         </Table>
       </div>
 
-      <div className="p-4 border-t">
+      <div className="px-6 py-4 border-t border-slate-200/80 bg-slate-50/70">
         <Paginator
           currentPage={currentPage}
           totalPages={totalPages}

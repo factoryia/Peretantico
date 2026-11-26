@@ -20,8 +20,11 @@ export function PrivateRoutes() {
   if (isLoading) {
     console.log("[PrivateRoutes] Loading...");
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-gray-50">
-        <Loader className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex h-screen w-full items-center justify-center ambient-canvas">
+        <div className="flex flex-col items-center gap-3">
+          <Loader className="h-8 w-8 animate-spin text-sky-600" />
+          <span className="text-xs font-medium text-slate-500">Cargando panel...</span>
+        </div>
       </div>
     );
   }

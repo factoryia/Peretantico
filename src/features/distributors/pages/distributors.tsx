@@ -70,7 +70,7 @@ export function Distributors() {
     transportationTypeId: "all",
     documentType: "all",
     page: 1,
-    limit: 10,
+    limit: 20,
   });
 
   const updateFilters = (newFilters: Partial<DistributorFilters>) => {
@@ -91,7 +91,7 @@ export function Distributors() {
       transportationTypeId: "all",
       documentType: "all",
       page: 1,
-      limit: 10,
+      limit: 20,
     });
   };
 
@@ -166,135 +166,160 @@ export function Distributors() {
       />
 
       <div className="flex h-dvh flex-col">
-        <SidebarHeader title="Repartidores" />
-        <div className="flex-1 overflow-y-auto pb-20">
-          <div className="space-y-5 p-4 md:p-6">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-              <p className="font-medium">¿Dónde suben las fotos los repartidores?</p>
-              <p className="mt-1 text-amber-900/80">
-                Las fotos de radicado y evidencia se cargan en <strong>Mis entregas</strong>, dentro de cada solicitud asignada.
+        <SidebarHeader
+          title="Repartidores"
+          subtitle="Administra tu flota de entrega, zonas de cobertura y disponibilidad"
+        />
+        <div className="flex-1 overflow-y-auto ambient-canvas pb-20">
+          <div className="mx-auto max-w-[1440px] space-y-6 p-4 md:p-6">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm text-amber-800 shadow-xs">
+              <p className="font-semibold text-amber-900">¿Dónde suben las fotos los repartidores?</p>
+              <p className="mt-1 text-xs text-amber-800/90 leading-relaxed">
+                Las fotos de radicado y evidencia se cargan en <strong className="text-amber-950">Mis entregas</strong>, dentro de cada solicitud asignada.
               </p>
             </div>
 
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-lg font-semibold tracking-tight">Repartidores</h2>
-                <p className="text-sm text-muted-foreground">
-                  {isLoadingDistributors
-                    ? "Cargando..."
-                    : `${totalCount} repartidor${totalCount === 1 ? "" : "es"}`}
-                </p>
+            <section className="surface-card rounded-2xl overflow-hidden">
+              <div className="flex flex-col gap-4 border-b border-slate-200/80 bg-gradient-to-r from-sky-50/70 via-white to-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/70">
+                    <Users className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="text-base font-semibold tracking-tight text-slate-900">
+                        Flota de Repartidores
+                      </h2>
+                      {!isLoadingDistributors && (
+                        <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-sky-700">
+                          {totalCount}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {isLoadingDistributors
+                        ? "Cargando repartidores..."
+                        : `${totalCount} repartidor${totalCount === 1 ? "" : "es"} registrado${totalCount === 1 ? "" : "s"}`}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  {hasActiveFilters ? (
+                    <Button variant="outline" size="sm" className="h-9" onClick={clearFilters}>
+                      <X className="h-3.5 w-3.5" />
+                      Limpiar
+                    </Button>
+                  ) : null}
+                  <Button
+                    onClick={() => {
+                      setSelectedDistributor(null);
+                      setIsDialogOpen(true);
+                    }}
+                    size="sm"
+                    className="h-9 w-full sm:w-auto px-4"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Nuevo repartidor
+                  </Button>
+                </div>
               </div>
-              <Button
-                onClick={() => setIsDialogOpen(true)}
-                size="sm"
-                className="h-9 w-full sm:w-auto"
-              >
-                <Plus className="h-4 w-4" />
-                Nuevo repartidor
-              </Button>
-            </div>
 
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar por nombre"
-                  value={filters.fullName}
-                  onChange={(event) => updateFilters({ fullName: event.target.value })}
-                  className="h-9 pl-9"
-                />
+              <div className="p-5">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="relative group">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 group-focus-within:text-sky-600 transition-colors" />
+                    <Input
+                      placeholder="Buscar por nombre"
+                      value={filters.fullName}
+                      onChange={(event) => updateFilters({ fullName: event.target.value })}
+                      className="h-10 pl-9"
+                    />
+                  </div>
+                  <Input
+                    placeholder="Número de documento"
+                    value={filters.documentNumber}
+                    onChange={(event) => updateFilters({ documentNumber: event.target.value })}
+                    className="h-10"
+                  />
+                  <Select
+                    value={filters.coverageAreaId}
+                    onValueChange={(value) => updateFilters({ coverageAreaId: value })}
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder="Cobertura" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todas las zonas</SelectItem>
+                      {coverageAreaOptions.map((area) => (
+                        <SelectItem key={area.id} value={area.id}>
+                          {area.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={filters.transportationTypeId}
+                    onValueChange={(value) => updateFilters({ transportationTypeId: value })}
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder="Transporte" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos los transportes</SelectItem>
+                      {transportationTypes.map((type) => (
+                        <SelectItem key={type.id} value={type.id}>
+                          {type.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={filters.documentType}
+                    onValueChange={(value) => updateFilters({ documentType: value })}
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder="Tipo de documento" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos los documentos</SelectItem>
+                      {documentTypesOptions.map((type) => (
+                        <SelectItem key={type.id} value={type.id}>
+                          {type.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={filters.paymentStatus}
+                    onValueChange={(value) => updateFilters({ paymentStatus: value })}
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder="Estado de pago" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos los pagos</SelectItem>
+                      <SelectItem value="Pendiente">Pendiente</SelectItem>
+                      <SelectItem value="Pagado">Pagado</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={filters.status}
+                    onValueChange={(value) => updateFilters({ status: value })}
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder="Disponibilidad" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((status) => (
+                        <SelectItem key={status.id} value={status.id}>
+                          {status.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <Input
-                placeholder="Número de documento"
-                value={filters.documentNumber}
-                onChange={(event) => updateFilters({ documentNumber: event.target.value })}
-                className="h-9"
-              />
-              <Select
-                value={filters.coverageAreaId}
-                onValueChange={(value) => updateFilters({ coverageAreaId: value })}
-              >
-                <SelectTrigger className="h-9">
-                  <SelectValue placeholder="Cobertura" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas las zonas</SelectItem>
-                  {coverageAreaOptions.map((area) => (
-                    <SelectItem key={area.id} value={area.id}>
-                      {area.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={filters.transportationTypeId}
-                onValueChange={(value) => updateFilters({ transportationTypeId: value })}
-              >
-                <SelectTrigger className="h-9">
-                  <SelectValue placeholder="Transporte" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos los transportes</SelectItem>
-                  {transportationTypes.map((type) => (
-                    <SelectItem key={type.id} value={type.id}>
-                      {type.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={filters.documentType}
-                onValueChange={(value) => updateFilters({ documentType: value })}
-              >
-                <SelectTrigger className="h-9">
-                  <SelectValue placeholder="Tipo de documento" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos los documentos</SelectItem>
-                  {documentTypesOptions.map((type) => (
-                    <SelectItem key={type.id} value={type.id}>
-                      {type.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={filters.paymentStatus}
-                onValueChange={(value) => updateFilters({ paymentStatus: value })}
-              >
-                <SelectTrigger className="h-9">
-                  <SelectValue placeholder="Estado de pago" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todos los pagos</SelectItem>
-                  <SelectItem value="pendiente">Pendiente</SelectItem>
-                  <SelectItem value="pagado">Pagado</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select
-                value={filters.status}
-                onValueChange={(value) => updateFilters({ status: value })}
-              >
-                <SelectTrigger className="h-9">
-                  <SelectValue placeholder="Disponibilidad" />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((status) => (
-                    <SelectItem key={status.id} value={status.id}>
-                      {status.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {hasActiveFilters ? (
-              <Button variant="ghost" size="sm" className="h-8 px-2" onClick={clearFilters}>
-                <X className="h-3.5 w-3.5" />
-                Limpiar filtros
-              </Button>
-            ) : null}
+            </section>
 
             {isLoadingDistributors ? (
               <CustomerTableSkeleton />
@@ -312,6 +337,13 @@ export function Distributors() {
                     setIsAlertOpen(true);
                   }}
                 />
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                  <span>
+                    Mostrando {(filters.page - 1) * filters.limit + 1}–
+                    {Math.min(filters.page * filters.limit, totalCount)} de {totalCount}{" "}
+                    repartidor{totalCount === 1 ? "" : "es"}
+                  </span>
+                </div>
                 <Paginator
                   currentPage={filters.page}
                   totalPages={totalPages}
@@ -321,12 +353,12 @@ export function Distributors() {
                 />
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-border py-16 text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
-                  <Users className="h-5 w-5 text-muted-foreground" />
+              <div className="surface-card rounded-2xl border-dashed py-16 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50 ring-1 ring-sky-200/70">
+                  <Users className="h-5 w-5 text-sky-600" />
                 </div>
-                <h3 className="text-sm font-medium">No se encontraron repartidores</h3>
-                <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">
+                <h3 className="text-sm font-semibold text-slate-900">No se encontraron repartidores</h3>
+                <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">
                   {hasActiveFilters
                     ? "Ningún repartidor coincide con los filtros actuales."
                     : "Aún no hay repartidores registrados."}

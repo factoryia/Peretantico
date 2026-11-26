@@ -1,7 +1,5 @@
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Layers, BarChart3, Calendar, MessageCircle } from "lucide-react";
+import { Layers, SlidersHorizontal, Calendar, MessageCircle } from "lucide-react";
 
 interface ConfigSidebarProps {
   activeSection: string;
@@ -33,61 +31,64 @@ export function ConfigSidebar({
   activeSection,
   onSectionChange,
 }: ConfigSidebarProps & { open?: boolean; onClose?: () => void }) {
-  // Sidebar content
-  const sidebarContent = (
-    <Card className="size-full border-none rounded-none">
-      <CardHeader className="pb-3 flex items-center justify-between">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <BarChart3 className="h-4 w-4" />
-          Panel de Configuración
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2 py-0">
+  return (
+    <aside className="w-72 shrink-0 border-r border-slate-200/80 bg-white p-4 h-full">
+      <div className="mb-4 flex items-center gap-2.5 px-2 pt-1">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-700 ring-1 ring-sky-200/70">
+          <SlidersHorizontal className="h-4 w-4" />
+        </div>
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">Preferencias</h2>
+          <p className="text-[11px] text-slate-500">Ajustes del sistema</p>
+        </div>
+      </div>
+
+      <nav className="space-y-2">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
 
           return (
-            <Button
+            <button
               key={item.id}
-              variant={isActive ? "default" : "ghost"}
+              type="button"
               className={cn(
-                "w-full justify-start h-auto p-3 text-left",
-                isActive && "bg-primary text-primary-foreground"
+                "w-full rounded-xl p-3 text-left transition-all duration-200 cursor-pointer border",
+                isActive
+                  ? "border-sky-200 bg-gradient-to-r from-sky-50 via-sky-50/60 to-white text-slate-900 shadow-xs"
+                  : "border-transparent bg-transparent text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
               )}
               onClick={() => onSectionChange(item.id)}
             >
               <div className="flex items-start gap-3 w-full">
-                <Icon className="h-4 w-4 mt-0.5 shrink-0" />
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-sm">{item.title}</span>
+                <div
+                  className={cn(
+                    "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+                    isActive
+                      ? "bg-sky-100 text-sky-700 ring-1 ring-sky-200"
+                      : "bg-slate-100 text-slate-500"
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-sm leading-tight">
+                    {item.title}
                   </div>
                   <p
                     className={cn(
-                      "text-xs leading-relaxed",
-                      isActive
-                        ? "text-primary-foreground/80"
-                        : "text-muted-foreground"
+                      "mt-1 text-xs leading-relaxed",
+                      isActive ? "text-sky-700/80" : "text-slate-500"
                     )}
                   >
                     {item.description}
                   </p>
                 </div>
               </div>
-            </Button>
+            </button>
           );
         })}
-      </CardContent>
-    </Card>
-  );
-
-  // Sidebar fijo en desktop
-  return (
-    <div className="w-80 border-r bg-muted/10 h-full">
-      <div className="relative w-full max-w-xs bg-white h-full shadow-lg z-50">
-        {sidebarContent}
-      </div>
-    </div>
+      </nav>
+    </aside>
   );
 }

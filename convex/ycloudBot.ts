@@ -448,6 +448,7 @@ export const processInboundMessage = internalAction({
       v.union(v.literal("image"), v.literal("video"), v.literal("audio"), v.literal("document"))
     ),
     mediaFilename: v.optional(v.string()),
+    mediaFilenames: v.optional(v.array(v.string())),
     mediaStorageIds: v.optional(v.array(v.string())),
     attempt: v.optional(v.number()),
     skipInboundPersist: v.optional(v.boolean()),
@@ -770,6 +771,10 @@ export const processInboundMessage = internalAction({
         normalizedCommand === "que servicios hay" ||
         normalizedCommand === "servicios" ||
         normalizedCommand === "servicios disponibles" ||
+        normalizedCommand === "precios" ||
+        normalizedCommand === "tarifas" ||
+        normalizedCommand === "que precios tienen" ||
+        normalizedCommand === "cuales son los precios" ||
         normalizedCommand.includes("que servicios") ||
         normalizedCommand.includes("servicios tiene");
       if (wantsServices) {
@@ -794,7 +799,12 @@ export const processInboundMessage = internalAction({
         return;
       }
 
-      const hasMedia = Boolean(args.mediaUrl || args.mediaType);
+      const hasMedia = Boolean(
+        args.mediaUrl ||
+          args.mediaType ||
+          (args.mediaStorageIds && args.mediaStorageIds.length > 0) ||
+          batchedMediaIds.length > 0
+      );
       const applicantNeedsProfile = (applicant as { state?: string } | null)?.state === "NEEDS_PROFILE";
       const recentMessages = (await ctx.runQuery(internalAny.ycloudState.listRecentMessages, {
         contactId,
@@ -865,7 +875,7 @@ export const processInboundMessage = internalAction({
       }
 
       if (resolvedIsPrioritized === undefined && !sessionFlow.priorityConfirmed) {
-        let serviceForPriority = session.serviceId
+        const serviceForPriority = session.serviceId
           ? (allServices || []).find((service) => String(service._id) === String(session.serviceId))
           : resolveServiceFromInboundText({
               effectiveText,
@@ -924,13 +934,15 @@ export const processInboundMessage = internalAction({
         escalateToHuman,
       } satisfies ToolSet;
 
-      // Get media info - only pass mediaStorageId to context (no YCloud URLs)
+      // Get media info - pass mediaStorageIds + filenames to context (no expiring YCloud URLs)
       const contextPrompt = buildInboundContextPrompt({
         contactId,
         effectiveText,
         resolvedProfileId,
         resolvedProfileName: resolvedProfile?.fullName ? String(resolvedProfile.fullName) : null,
         mediaType: args.mediaType,
+        mediaFilename: args.mediaFilename,
+        mediaFilenames: args.mediaFilenames,
         mediaStorageId: batchedMediaIds.length > 0 ? String(batchedMediaIds[0]) : (mediaStorageId ? String(mediaStorageId) : undefined),
         mediaStorageIds: batchedMediaIds.length > 0 ? batchedMediaIds.map(String) : (mediaStorageId ? [String(mediaStorageId)] : undefined),
         sessionState: session.state ? String(session.state) : null,

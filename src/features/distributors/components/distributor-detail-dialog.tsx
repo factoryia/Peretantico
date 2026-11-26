@@ -58,34 +58,32 @@ export function DistributorDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-y-auto p-0 border-none shadow-2xl">
-        <div className="bg-white">
-          <DialogHeader className="flex flex-row items-center gap-4 p-6 border-b bg-slate-50/50 space-y-0">
-            <Avatar className="h-16 w-16 border-2 border-white shadow-sm">
-              <AvatarFallback className="bg-linear-to-br from-blue-600 to-indigo-700 text-white font-bold text-xl">
+      <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-y-auto p-0 border border-slate-200/80 shadow-xl">
+        <div className="bg-white text-slate-900">
+          <DialogHeader className="flex flex-row items-center gap-4 p-6 border-b border-slate-200/80 bg-gradient-to-r from-sky-50/80 via-white to-white space-y-0">
+            <Avatar className="h-14 w-14 ring-1 ring-sky-200">
+              <AvatarFallback className="bg-gradient-to-br from-sky-50 to-sky-100 text-sky-700 font-bold text-lg">
                 {getInitials(distributor.title)}
               </AvatarFallback>
             </Avatar>
-            <div className="space-y-1">
-              <DialogTitle className="text-xl font-bold text-slate-900 tracking-tight">
+            <div className="space-y-1.5">
+              <DialogTitle className="text-lg font-bold text-slate-900 tracking-tight">
                 {distributor.title || "Sin nombre"}
               </DialogTitle>
               <div className="flex items-center gap-2">
                 <Badge
-                  variant={
-                    distributor.currentAvailability ? "default" : "secondary"
-                  }
-                  className={`border-none text-[10px] uppercase font-bold py-0 h-5 px-2 ${
+                  variant="outline"
+                  className={`text-[10px] uppercase font-semibold py-0.5 px-2 ${
                     distributor.currentAvailability
-                      ? "bg-green-100 text-green-700"
-                      : "bg-red-100 text-red-700"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-rose-50 text-rose-700 border-rose-200"
                   }`}
                 >
                   <div
                     className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
                       distributor.currentAvailability
-                        ? "bg-green-500 animate-pulse"
-                        : "bg-red-500"
+                        ? "bg-emerald-500 animate-pulse"
+                        : "bg-rose-500"
                     }`}
                   />
                   {distributor.currentAvailability
@@ -94,7 +92,7 @@ export function DistributorDetailDialog({
                 </Badge>
                 <Badge
                   variant="outline"
-                  className="text-[10px] uppercase font-bold py-0 h-5 px-2 border-blue-200 text-blue-600"
+                  className="text-[10px] uppercase font-semibold py-0.5 px-2 border-sky-200 bg-sky-50 text-sky-700"
                 >
                   <BadgeCheck className="w-3 h-3 mr-1" /> Repartidor
                 </Badge>
@@ -107,8 +105,8 @@ export function DistributorDetailDialog({
 
           <div className="p-6">
             {/* Personal Section */}
-            <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 pb-6">
-              <User className="size-5 text-blue-600" />
+            <div className="text-slate-500 text-[11px] uppercase tracking-wider font-bold flex items-center gap-2 pb-5">
+              <User className="size-4 text-sky-600" />
               Información del Repartidor
             </div>
 
@@ -157,8 +155,8 @@ export function DistributorDetailDialog({
             />
 
             {/* Operative Section */}
-            <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 pt-6 pb-6">
-              <Car className="size-5 text-blue-600" />
+            <div className="text-slate-500 text-[11px] uppercase tracking-wider font-bold flex items-center gap-2 pt-5 pb-5">
+              <Car className="size-4 text-sky-600" />
               Información Operativa
             </div>
 
@@ -178,7 +176,7 @@ export function DistributorDetailDialog({
               value={
                 distributor.coverageArea?.name ? (
                   <div className="flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-red-500" />
+                    <MapPin className="h-4 w-4 text-sky-600" />
                     <span>{distributor.coverageArea.name}</span>
                   </div>
                 ) : (
@@ -195,31 +193,24 @@ export function DistributorDetailDialog({
 
             {/* Observations */}
             {distributor.observations && (
-              <div className="mt-4 pt-4 border-t border-gray-100">
-                <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 mb-4">
-                  <FileText className="size-5 text-blue-600" />
+              <div className="mt-4 pt-4 border-t border-slate-200/80">
+                <div className="text-slate-500 text-[11px] uppercase tracking-wider font-bold flex items-center gap-2 mb-3">
+                  <FileText className="size-4 text-sky-600" />
                   Observaciones
                 </div>
-                <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
-                  <p className="text-sm text-slate-600 italic leading-relaxed">
+                <div className="surface-panel p-4 rounded-xl">
+                  <p className="text-sm text-slate-700 italic leading-relaxed">
                     "{distributor.observations}"
                   </p>
                 </div>
               </div>
             )}
 
-            <div className="flex justify-end gap-3 pt-8">
-              <Button
-                variant="ghost"
-                onClick={() => onOpenChange(false)}
-                className="text-gray-500 font-bold text-xs uppercase tracking-widest hover:bg-slate-50"
-              >
+            <div className="flex justify-end gap-3 pt-6">
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
                 Cerrar
               </Button>
-              <Button
-                className="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest px-8 shadow-lg shadow-slate-200 transition-all"
-                onClick={() => onOpenChange(false)}
-              >
+              <Button onClick={() => onOpenChange(false)}>
                 Entendido
               </Button>
             </div>

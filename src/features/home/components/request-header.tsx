@@ -88,16 +88,13 @@ export function RequestHeader({
   };
 
   return (
-    <div className="bg-white p-5 pt-10 flex flex-col items-center justify-center flex-wrap gap-3 border-b">
+    <div className="bg-slate-50 p-5 pt-10 flex flex-col items-center justify-center flex-wrap gap-3 border-b border-slate-200">
       <div>
-        <h1 className="text-xl text-center font-semibold text-blue-600 flex items-center justify-center gap-2">
-          {/* <FileText className="w-6 h-6" /> */}
+        <h1 className="text-xl text-center font-semibold text-[#0A4A73] flex items-center justify-center gap-2">
           {renderIcon()}
-          {/* Solicitud #{requestId} */}
           {renderTitle()}
         </h1>
-        <p className="text-[13.6px] text-gray-500 mb-0 ml-8 mt-1.5 text-center">
-          {/* Creada el: {createdDate} */}
+        <p className="text-[13.6px] text-slate-500 mb-0 ml-8 mt-1.5 text-center">
           {renderSubtitle()}
         </p>
       </div>

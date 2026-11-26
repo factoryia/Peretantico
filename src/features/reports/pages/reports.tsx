@@ -62,13 +62,13 @@ import { useConvex } from "convex/react";
 import { api } from "@convex/_generated/api";
 
 const statusStyles: Record<string, string> = {
-  "En análisis": "bg-orange-50 text-orange-600 border-orange-100",
-  "En trámite": "bg-blue-50 text-blue-600 border-blue-100",
-  EnProceso: "bg-blue-50 text-blue-600 border-blue-100",
-  Finalizada: "bg-green-50 text-green-600 border-green-100",
-  Atendida: "bg-indigo-50 text-indigo-600 border-indigo-100",
-  Incompleta: "bg-rose-50 text-rose-600 border-rose-100",
-  Rechazada: "bg-slate-50 text-slate-600 border-slate-100",
+  "En análisis": "bg-amber-50 text-amber-700 border-amber-200",
+  "En trámite": "bg-sky-50 text-sky-700 border-sky-200",
+  EnProceso: "bg-sky-50 text-sky-700 border-sky-200",
+  Finalizada: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Atendida: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  Incompleta: "bg-rose-50 text-rose-700 border-rose-200",
+  Rechazada: "bg-slate-100 text-slate-600 border-slate-200",
 };
 
 export function Reports() {
@@ -264,51 +264,41 @@ export function Reports() {
       title: "Total Solicitudes",
       value: totalRequests,
       description: "Acumulado total",
-      icon: <BarChart2 className="h-5 w-5 text-indigo-600" />,
-      color: "indigo",
-      bg: "bg-indigo-50/50",
-      iconBg: "bg-indigo-100",
-      border: "border-indigo-200",
+      icon: <BarChart2 className="h-5 w-5 text-sky-600" />,
+      accent: "from-sky-500 via-sky-400 to-transparent",
+      iconBg: "bg-sky-50 ring-1 ring-sky-200/80",
     },
     {
       title: "Atendidas",
       value: successRequests,
       description: "Recibidas por el sistema",
       icon: <CheckCircle2 className="h-5 w-5 text-emerald-600" />,
-      color: "emerald",
-      bg: "bg-emerald-50/50",
-      iconBg: "bg-emerald-100",
-      border: "border-emerald-200",
+      accent: "from-emerald-500 via-emerald-400 to-transparent",
+      iconBg: "bg-emerald-50 ring-1 ring-emerald-200/80",
     },
     {
       title: "En Proceso",
       value: inProgressRequests,
       description: "Actualmente en gestión",
-      icon: <Clock className="h-5 w-5 text-blue-600" />,
-      color: "blue",
-      bg: "bg-blue-50/50",
-      iconBg: "bg-blue-100",
-      border: "border-blue-200",
+      icon: <Clock className="h-5 w-5 text-amber-600" />,
+      accent: "from-amber-500 via-amber-400 to-transparent",
+      iconBg: "bg-amber-50 ring-1 ring-amber-200/80",
     },
     {
       title: "Finalizadas",
       value: finishedRequests,
       description: "Gestión terminada",
       icon: <CheckCircle2 className="h-5 w-5 text-indigo-600" />,
-      color: "indigo",
-      bg: "bg-indigo-50/50",
-      iconBg: "bg-indigo-100",
-      border: "border-indigo-200",
+      accent: "from-indigo-500 via-indigo-400 to-transparent",
+      iconBg: "bg-indigo-50 ring-1 ring-indigo-200/80",
     },
     {
       title: "Incompletas",
       value: incompleteRequests,
       description: "Solicitudes incompletas",
       icon: <FileText className="h-5 w-5 text-rose-600" />,
-      color: "rose",
-      bg: "bg-rose-50/50",
-      iconBg: "bg-rose-100",
-      border: "border-rose-200",
+      accent: "from-rose-500 via-rose-400 to-transparent",
+      iconBg: "bg-rose-50 ring-1 ring-rose-200/80",
     },
   ];
 
@@ -424,705 +414,709 @@ export function Reports() {
   };
 
   return (
-    <div className="overflow-y-auto h-full bg-slate-50/50 pb-10">
-      <SidebarHeader title="Panel de Control" />
+    <div className="flex flex-col h-full">
+      <SidebarHeader
+        title="Reportes y Analítica"
+        subtitle="Gestión de facturación, métricas operativas y liquidación logística"
+      />
 
-      <div className="flex flex-1 flex-col gap-8 p-6 lg:p-8">
-        {/* Header Section */}
-        <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Panel de Control
-          </h2>
-          <p className="text-slate-500 font-medium">
-            Gestión de facturación y operación logística
-          </p>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 bg-white rounded-lg p-6">
-          {isLoadingStats
-            ? Array.from({ length: 5 }).map((_, i) => (
-                <Card key={i} className="border-none">
-                  <CardContent className="p-6">
+      <div className="flex-1 overflow-y-auto p-4 md:p-6">
+        <div className="mx-auto max-w-[1440px] flex flex-col gap-6 pb-12">
+          {/* Stats Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+            {isLoadingStats
+              ? Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="surface-kpi rounded-2xl p-5">
                     <div className="flex items-center justify-between">
                       <div className="space-y-2">
-                        <Skeleton className="h-4 w-24" />
-                        <Skeleton className="h-8 w-12" />
+                        <Skeleton className="h-4 w-24 bg-slate-200/80" />
+                        <Skeleton className="h-8 w-14 bg-slate-200/80" />
                       </div>
-                      <Skeleton className="h-10 w-10 rounded-xl" />
+                      <Skeleton className="h-10 w-10 rounded-xl bg-slate-200/80" />
                     </div>
-                  </CardContent>
-                </Card>
-              ))
-            : statCards.map((stat, index) => (
-                <Card
-                  key={index}
-                  className={cn(
-                    "border-2 shadow-none transition-all duration-200 hover:shadow-md hover:-translate-y-0.5",
-                    stat.bg,
-                    stat.border
-                  )}
-                >
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-sm font-semibold text-slate-600 mb-1">
+                  </div>
+                ))
+              : statCards.map((stat, index) => (
+                  <div
+                    key={index}
+                    className="group relative overflow-hidden rounded-2xl surface-kpi p-5 transition-all duration-200 hover:-translate-y-0.5"
+                  >
+                    <div
+                      aria-hidden
+                      className={cn(
+                        "absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r",
+                        stat.accent
+                      )}
+                    />
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                           {stat.title}
                         </p>
-                        <div className="flex items-baseline gap-2">
-                          <h3 className="text-3xl font-bold text-slate-900">
-                            {formatNumber(stat.value)}
-                          </h3>
-                        </div>
-                        <p className="text-xs text-slate-500 mt-1 font-medium">
+                        <h3 className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+                          {formatNumber(stat.value)}
+                        </h3>
+                        <p className="text-xs text-slate-500">
                           {stat.description}
                         </p>
                       </div>
-                      <div className={cn("p-2.5 rounded-xl", stat.iconBg)}>
+                      <div
+                        className={cn(
+                          "p-2.5 rounded-xl transition-transform duration-200 group-hover:scale-105",
+                          stat.iconBg
+                        )}
+                      >
                         {stat.icon}
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
-        </div>
+                  </div>
+                ))}
+          </div>
 
-        {/* Filters and Table Section */}
-        <Card className="border-none shadow-sm overflow-hidden bg-white">
-          <CardContent className="p-0">
-            {/* Filter Header */}
-            <div className="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-50 rounded-lg">
-                  <FileText className="h-5 w-5 text-indigo-600" />
+          {/* Filters and Table Section */}
+          <Card className="overflow-hidden py-0 gap-0">
+            <CardContent className="p-0">
+              {/* Filter Header */}
+              <div className="px-6 py-4 border-b border-slate-200/80 bg-gradient-to-r from-sky-50/60 via-white to-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-200/80">
+                    <FileText className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900">
+                      Gestión de solicitudes
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Filtra y exporta el detalle operativo y financiero
+                    </p>
+                  </div>
                 </div>
-                <h3 className="text-xl font-bold text-slate-800">
-                  Gestión de solicitudes
-                </h3>
-              </div>
-              <Button
-                variant="outline"
-                className="h-10 border-emerald-500 text-emerald-600 hover:bg-emerald-50 rounded-xl font-bold transition-all cursor-pointer min-w-[180px]"
-                onClick={handleExportRequests}
-              >
-                <Download className="mr-2 h-4 w-4" /> Exportar a Excel
-              </Button>
-            </div>
-
-            {/* Filter Controls */}
-            <div className="p-6 space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-slate-500 ml-1">
-                    Periodo
-                  </label>
-                  <Select
-                    value={filters.period}
-                    onValueChange={(v) =>
-                      setFilters((f) => ({ ...f, period: v, page: 1 }))
-                    }
-                  >
-                    <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl focus:ring-indigo-500">
-                      <SelectValue placeholder="Seleccionar periodo" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                      <SelectItem value="Hoy">Hoy</SelectItem>
-                      <SelectItem value="Esta Semana">Esta Semana</SelectItem>
-                      <SelectItem value="Este Mes">Este Mes</SelectItem>
-                      <SelectItem value="Mes Pasado">Mes Pasado</SelectItem>
-                      <SelectItem value="Todo el tiempo">Todo el tiempo</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-slate-500 ml-1">
-                    Zona de Cobertura
-                  </label>
-                  <Select
-                    value={filters.service}
-                    onValueChange={(v) =>
-                      setFilters((f) => ({ ...f, service: v, page: 1 }))
-                    }
-                  >
-                    <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl focus:ring-indigo-500">
-                      <SelectValue placeholder="Todas las zonas" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                      <SelectItem value="all">Todas las zonas</SelectItem>
-                      {coverageAreas?.map((area: TaxonomyTerm) => (
-                        <SelectItem key={area.id} value={area.id}>
-                          {area.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-slate-500 ml-1">
-                    Facturación
-                  </label>
-                  <Select
-                    value={filters.billing}
-                    onValueChange={(v) =>
-                      setFilters((f) => ({ ...f, billing: v, page: 1 }))
-                    }
-                  >
-                    <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl focus:ring-indigo-500">
-                      <SelectValue placeholder="Todo Precio" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                      <SelectItem value="all">Todo Precio</SelectItem>
-                      <SelectItem value="normal">Normal</SelectItem>
-                      <SelectItem value="priority">Prioritaria</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-bold text-slate-500 ml-1">
-                    Liquidación repartidor
-                  </label>
-                  <Select
-                    value={filters.paymentStatus}
-                    onValueChange={(v) =>
-                      setFilters((f) => ({ ...f, paymentStatus: v, page: 1 }))
-                    }
-                  >
-                    <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl focus:ring-indigo-500">
-                      <SelectValue placeholder="Todos" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-xl">
-                      <SelectItem value="all">Todos</SelectItem>
-                      <SelectItem value="Pendiente">Pendiente</SelectItem>
-                      <SelectItem value="Pagado">Pagado</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-500 ml-1">
-                  Buscar solicitud
-                </label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input
-                    placeholder="Nombre solicitante, repartidor, título o radicado..."
-                    className="h-11 pl-10 bg-slate-50/50 border-slate-200 rounded-xl focus:ring-indigo-500"
-                    value={filters.search}
-                    onChange={(e) =>
-                      setFilters((f) => ({
-                        ...f,
-                        search: e.target.value,
-                        page: 1,
-                      }))
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Results Table */}
-            <div className="border-t border-slate-100">
-              <Table>
-                <TableHeader className="bg-slate-50/50">
-                  <TableRow className="border-none hover:bg-transparent">
-                    <TableHead className="py-4 font-bold text-slate-500 uppercase text-xs pl-8">
-                      ID
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-500 uppercase text-xs">
-                      Servicio
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-500 uppercase text-xs">
-                      Facturación
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-500 uppercase text-xs text-center">
-                      Liquidación repartidor
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-500 uppercase text-xs text-center">
-                     Estado
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-500 uppercase text-xs text-center">
-                      Acciones
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoadingReports
-                    ? Array.from({ length: 5 }).map((_, i) => (
-                        <TableRow
-                          key={i}
-                          className="border-b border-slate-50 hover:bg-transparent"
-                        >
-                          <TableCell className="pl-8 py-5">
-                            <Skeleton className="h-4 w-12" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-32" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-20" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-20" />
-                          </TableCell>
-                          <TableCell className="flex justify-center">
-                            <Skeleton className="h-7 w-24 rounded-full" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-12 mx-auto" />
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    : filteredRequests.map((request) => (
-                        <TableRow
-                          key={request.id}
-                          className="border-b border-slate-50 hover:bg-slate-50/30 transition-colors"
-                        >
-                          <TableCell className="pl-8 py-5 font-bold text-slate-900">
-                            {request.field_application_number}
-                          </TableCell>
-                          <TableCell className="text-slate-600 font-medium whitespace-nowrap overflow-hidden text-ellipsis max-w-[250px]">
-                            {request.subservice?.name || request.title}
-                          </TableCell>
-                          <TableCell className="text-slate-900 font-bold">
-                            {formatCurrency((request.field_service_value || 0) + (request.field_prioritized_value || 0))}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {request.distributorPaymentStatus?.name === "Pagado" ? (
-                              <div className="flex items-center justify-center gap-1.5 text-emerald-600 font-bold text-xs uppercase">
-                                <Check className="h-3.5 w-3.5" />
-                                Pagado
-                              </div>
-                            ) : request.distributorPaymentStatus?.name === "Pendiente" ? (
-                              <div className="flex items-center justify-center gap-1.5 text-rose-500 font-bold text-xs uppercase">
-                                <div className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                                Pendiente
-                              </div>
-                            ) : (
-                              <div className="text-slate-400 font-medium text-xs uppercase">
-                                N/A
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                "px-3 py-1 rounded-full font-bold uppercase text-[10px] tracking-wider border",
-                                request.requestStatus
-                                  ? statusStyles[request.requestStatus] ||
-                                      "bg-slate-50 text-slate-600 border-slate-100"
-                                  : "bg-slate-50 text-slate-400 border-slate-100"
-                              )}
-                            >
-                              {request.requestStatus || "Sin estado"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:text-amber-600 hover:bg-amber-50"
-                                onClick={() => {
-                                  setSelectedFullRequest(request);
-                                  setIsDetailOpen(true);
-                                }}
-                                title="Ver detalle"
-                                disabled={isLoadingReports || isLoadingFullRequest}
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:text-amber-600 hover:bg-amber-50"
-                                onClick={() => {
-                                  setSelectedFullRequest(request);
-                                  setIsEditOpen(true);
-                                }}
-                                title="Editar"
-                                disabled={isLoadingReports || isLoadingFullRequest}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                  {!isLoadingReports && filteredRequests.length === 0 && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="h-32 text-center text-slate-400 font-medium"
-                      >
-                        No se encontraron resultados para los filtros
-                        seleccionados
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Pagination */}
-            {reportsData && reportsData.meta.totalPages && reportsData.meta.totalPages > 1 && (
-              <div className="px-6 py-6 border-t border-slate-100">
-                <Paginator
-                  currentPage={filters.page}
-                  totalPages={reportsData.meta.totalPages}
-                  onPageChange={(page) =>
-                    setFilters((f) => ({ ...f, page: page }))
-                  }
-                  pageSize={filters.limit}
-                  onPageSizeChange={(size) =>
-                    setFilters((f) => ({ ...f, limit: size, page: 1 }))
-                  }
-                />
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Distributor Management Card */}
-        <Card className="border-none shadow-sm overflow-hidden bg-white mt-8">
-          <CardContent className="p-0">
-            {/* Header */}
-            <div className="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-50 rounded-lg">
-                  <Bike className="h-5 w-5 text-indigo-600" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-800">
-                  Gestión Repartidores
-                </h3>
-              </div>
-              <Button
-                variant="outline"
-                className="h-10 border-emerald-500 text-emerald-600 hover:bg-emerald-50 rounded-xl font-bold transition-all cursor-pointer min-w-[180px]"
-                onClick={handleExportDistributors}
-              >
-                <Download className="mr-2 h-4 w-4" /> Exportar a Excel
-              </Button>
-            </div>
-
-            {/* Filters */}
-            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-6 pb-2">
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-500 ml-1">
-                  Liquidación pendiente
-                </label>
-                <Select
-                  value={distFilters.payment_status}
-                  onValueChange={(v) =>
-                    setDistFilters((f) => ({
-                      ...f,
-                      payment_status: v,
-                      page: 0,
-                    }))
-                  }
+                <Button
+                  variant="outline"
+                  className="h-9 border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 rounded-xl font-semibold transition-all min-w-[170px]"
+                  onClick={handleExportRequests}
                 >
-                  <SelectTrigger className="h-11 bg-slate-50/50 border-slate-200 rounded-xl focus:ring-indigo-500">
-                    <SelectValue placeholder="Todas" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl">
-                    <SelectItem value="all">Todas</SelectItem>
-                    <SelectItem value="Pagado">Pagado</SelectItem>
-                    <SelectItem value="Pendiente">Pendiente</SelectItem>
-                  </SelectContent>
-                </Select>
+                  <Download className="mr-1.5 h-4 w-4" /> Exportar a Excel
+                </Button>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-slate-500 ml-1">
-                  Buscar Repartidor
-                </label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input
-                    placeholder="Nombre..."
-                    className="h-11 pl-10 bg-slate-50/50 border-slate-200 rounded-xl focus:ring-indigo-500"
-                    value={distFilters.search}
-                    onChange={(e) =>
-                      setDistFilters((f) => ({
-                        ...f,
-                        search: e.target.value,
-                        page: 0,
-                      }))
-                    }
-                  />
+              {/* Filter Controls */}
+              <div className="p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 ml-0.5">
+                      Periodo
+                    </label>
+                    <Select
+                      value={filters.period}
+                      onValueChange={(v) =>
+                        setFilters((f) => ({ ...f, period: v, page: 1 }))
+                      }
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue placeholder="Seleccionar periodo" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Hoy">Hoy</SelectItem>
+                        <SelectItem value="Esta Semana">Esta Semana</SelectItem>
+                        <SelectItem value="Este Mes">Este Mes</SelectItem>
+                        <SelectItem value="Mes Pasado">Mes Pasado</SelectItem>
+                        <SelectItem value="Todo el tiempo">Todo el tiempo</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 ml-0.5">
+                      Zona de Cobertura
+                    </label>
+                    <Select
+                      value={filters.service}
+                      onValueChange={(v) =>
+                        setFilters((f) => ({ ...f, service: v, page: 1 }))
+                      }
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue placeholder="Todas las zonas" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todas las zonas</SelectItem>
+                        {coverageAreas?.map((area: TaxonomyTerm) => (
+                          <SelectItem key={area.id} value={area.id}>
+                            {area.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 ml-0.5">
+                      Facturación
+                    </label>
+                    <Select
+                      value={filters.billing}
+                      onValueChange={(v) =>
+                        setFilters((f) => ({ ...f, billing: v, page: 1 }))
+                      }
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue placeholder="Todo Precio" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todo Precio</SelectItem>
+                        <SelectItem value="normal">Normal</SelectItem>
+                        <SelectItem value="priority">Prioritaria</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 ml-0.5">
+                      Liquidación repartidor
+                    </label>
+                    <Select
+                      value={filters.paymentStatus}
+                      onValueChange={(v) =>
+                        setFilters((f) => ({ ...f, paymentStatus: v, page: 1 }))
+                      }
+                    >
+                      <SelectTrigger className="h-10">
+                        <SelectValue placeholder="Todos" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todos</SelectItem>
+                        <SelectItem value="Pendiente">Pendiente</SelectItem>
+                        <SelectItem value="Pagado">Pagado</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 ml-0.5">
+                    Buscar solicitud
+                  </label>
+                  <div className="relative group">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-sky-600 transition-colors" />
+                    <Input
+                      placeholder="Nombre solicitante, repartidor, título o radicado..."
+                      className="h-10 pl-10"
+                      value={filters.search}
+                      onChange={(e) =>
+                        setFilters((f) => ({
+                          ...f,
+                          search: e.target.value,
+                          page: 1,
+                        }))
+                      }
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Table */}
-            <div className="mt-4 border-t border-slate-100">
-              <Table>
-                <TableHeader className="bg-slate-50/50 border-b border-slate-100">
-                  <TableRow className="border-none hover:bg-transparent">
-                    <TableHead className="py-4 font-bold text-slate-400 uppercase text-[11px] tracking-wider pl-8">
-                      REPARTIDOR
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-400 uppercase text-[11px] tracking-wider text-center">
-                      ENTREGAS COMPLETADAS
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-400 uppercase text-[11px] tracking-wider text-center">
-                      TIPO ENTREGA
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-400 uppercase text-[11px] tracking-wider text-center">
-                      LIQUIDACIÓN
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoadingDistributors
-                    ? Array.from({ length: 3 }).map((_, i) => (
-                        <TableRow key={i}>
-                          <TableCell className="pl-8 py-5">
-                            <Skeleton className="h-10 w-40 rounded-lg" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-12 mx-auto" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-8 w-24 mx-auto rounded-full" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-20 mx-auto" />
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    : distributorsList.map((item, idx) => (
-                        <TableRow
-                          key={idx}
-                          className="border-b border-slate-50 hover:bg-slate-50/30 transition-colors"
-                        >
-                          <TableCell className="pl-8 py-5">
-                            <div className="flex items-center gap-3">
-                              <div className="h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 border border-slate-200 uppercase">
-                                {getInitials(item.distributorName || item.title || item.name || "S/N")}
-                              </div>
-                              <span className="font-semibold text-slate-700">
-                                {item.distributorName || item.title || item.name || "Sin nombre"}
+              {/* Results Table */}
+              <div className="border-t border-slate-200/80">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="py-3.5 pl-6">ID</TableHead>
+                      <TableHead className="py-3.5">Servicio</TableHead>
+                      <TableHead className="py-3.5">Facturación</TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        Liquidación repartidor
+                      </TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        Estado
+                      </TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        Acciones
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoadingReports
+                      ? Array.from({ length: 5 }).map((_, i) => (
+                          <TableRow key={i} className="hover:bg-transparent">
+                            <TableCell className="pl-6 py-4">
+                              <Skeleton className="h-5 w-16 bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-4 w-32 bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-4 w-20 bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-4 w-20 mx-auto bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-6 w-24 mx-auto rounded-full bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-4 w-12 mx-auto bg-slate-200/80" />
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      : filteredRequests.map((request) => (
+                          <TableRow key={request.id}>
+                            <TableCell className="pl-6 py-4">
+                              <span className="inline-flex items-center rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 font-mono text-xs font-semibold text-sky-700">
+                                {request.field_application_number}
                               </span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center font-bold text-slate-600">
-                            {distributorDeliveryStats[item.id] || 0}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {(item.deliveryType || item.transportationType?.name) === "Prioritaria" ? (
-                              <Badge className="bg-indigo-50 text-indigo-600 border-indigo-100 font-bold px-3 py-1 hover:bg-indigo-50">
-                                <Zap className="h-3 w-3 mr-1.5 fill-indigo-600" />
-                                Prioritaria
-                              </Badge>
-                            ) : (
-                              <Badge
-                                variant="outline"
-                                className="bg-slate-50 text-slate-600 border-slate-200 font-bold px-3 py-1 hover:bg-slate-50"
-                              >
-                                <PackageIcon className="h-3 w-3 mr-1.5" />
-                                {item.deliveryType || item.transportationType?.name || "Normal"}
-                              </Badge>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <div className="flex items-center justify-center gap-2">
-                              {item.paymentStatus?.toLowerCase() === "pagado" ||
-                              item.paymentStatus?.toLowerCase() === "paid" ? (
-                                <div className="flex items-center gap-1.5 text-emerald-600 font-bold text-xs uppercase">
-                                  <Check className="h-3.5 w-3.5" />
+                            </TableCell>
+                            <TableCell className="text-slate-700 font-medium whitespace-nowrap overflow-hidden text-ellipsis max-w-[250px]">
+                              {request.subservice?.name || request.title}
+                            </TableCell>
+                            <TableCell className="text-slate-900 font-semibold tabular-nums">
+                              {formatCurrency(
+                                (request.field_service_value || 0) +
+                                  (request.field_prioritized_value || 0)
+                              )}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              {request.distributorPaymentStatus?.name === "Pagado" ? (
+                                <div className="inline-flex items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700 font-semibold text-[11px] uppercase">
+                                  <Check className="h-3 w-3" />
                                   Pagado
                                 </div>
-                              ) : (
-                                <div className="flex items-center gap-1.5 text-rose-500 font-bold text-xs uppercase">
+                              ) : request.distributorPaymentStatus?.name === "Pendiente" ? (
+                                <div className="inline-flex items-center justify-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-rose-700 font-semibold text-[11px] uppercase">
                                   <div className="h-1.5 w-1.5 rounded-full bg-rose-500" />
                                   Pendiente
                                 </div>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                  {!isLoadingDistributors && distributorsList.length === 0 && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={4}
-                        className="h-32 text-center text-slate-400 font-medium"
-                      >
-                        No se encontraron repartidores registrados
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Pagination */}
-            {distTotalPages > 1 && (
-              <div className="px-6 py-6 border-t border-slate-100">
-                <Paginator
-                  currentPage={distFilters.page + 1}
-                  totalPages={distTotalPages}
-                  onPageChange={(page) =>
-                    setDistFilters((f) => ({ ...f, page: page - 1 }))
-                  }
-                  pageSize={distFilters.limit}
-                  onPageSizeChange={(size) =>
-                    setDistFilters((f) => ({ ...f, limit: size, page: 0 }))
-                  }
-                />
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Generated Payments Card */}
-        <Card className="border-none shadow-sm overflow-hidden bg-white mt-8">
-          <CardContent className="p-0">
-            {/* Header */}
-            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-50 rounded-lg">
-                  <CreditCard className="h-5 w-5 text-indigo-600" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-800">
-                  Pagos Generados (Módulo Costos)
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="p-2 bg-emerald-50 rounded-lg">
-                  <History className="h-4 w-4 text-emerald-600" />
-                </div>
-                <span className="text-sm font-bold text-slate-600">Historial de Pagos</span>
-              </div>
-            </div>
-
-            {/* Table */}
-            <div className="border-t border-slate-100">
-              <Table>
-                <TableHeader className="bg-slate-50/50 border-b border-slate-100">
-                  <TableRow className="border-none hover:bg-transparent">
-                    <TableHead className="py-4 font-bold text-slate-400 uppercase text-[11px] tracking-wider pl-8">
-                      REPARTIDOR / TÍTULO
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-400 uppercase text-[11px] tracking-wider text-center">
-                      VALOR BASE
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-400 uppercase text-[11px] tracking-wider text-center">
-                      ADICIONALES
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-400 uppercase text-[11px] tracking-wider text-center">
-                      DESCUENTOS
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-400 uppercase text-[11px] tracking-wider text-center">
-                      TOTAL PAGADO
-                    </TableHead>
-                    <TableHead className="py-4 font-bold text-slate-400 uppercase text-[11px] tracking-wider text-center">
-                      FECHA
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {isLoadingPayments
-                    ? Array.from({ length: 3 }).map((_, i) => (
-                        <TableRow key={i}>
-                          <TableCell className="pl-8 py-5">
-                            <Skeleton className="h-4 w-40 rounded-lg" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-20 mx-auto" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-20 mx-auto" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-20 mx-auto" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-24 mx-auto" />
-                          </TableCell>
-                          <TableCell>
-                            <Skeleton className="h-4 w-24 mx-auto" />
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    : paymentsList.map((payment: any, idx: number) => (
-                        <TableRow
-                          key={payment.id || idx}
-                          className="border-b border-slate-50 hover:bg-slate-50/30 transition-colors"
-                        >
-                          <TableCell className="pl-8 py-5">
-                            <div className="flex flex-col">
-                              <span className="font-semibold text-slate-700">
-                                {payment.title || "Pago sin título"}
-                              </span>
-                              {payment.distributor && (
-                                <span className="text-xs text-slate-400 font-medium">
-                                  {payment.distributor.title || payment.distributor.name}
+                              ) : (
+                                <span className="text-slate-400 font-medium text-xs uppercase">
+                                  N/A
                                 </span>
                               )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center text-slate-600 font-medium">
-                            {formatCurrency(payment.baseValue || 0)}
-                          </TableCell>
-                          <TableCell className="text-center text-indigo-600 font-bold">
-                            + {formatCurrency(payment.additionalAmount || 0)}
-                          </TableCell>
-                          <TableCell className="text-center text-rose-500 font-bold">
-                            - {formatCurrency(payment.discountAmount || 0)}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full font-bold text-sm border border-emerald-100">
-                              <DollarSign className="h-3.5 w-3.5" />
-                              {formatCurrency(payment.totalAmount || 0)}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center text-slate-400 text-xs font-medium">
-                            {payment._creationTime ? new Date(payment._creationTime).toLocaleDateString('es-CO', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric'
-                            }) : 'N/A'}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                  {!isLoadingPayments && paymentsList.length === 0 && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={6}
-                        className="h-32 text-center text-slate-400 font-medium"
-                      >
-                        No hay pagos generados recientemente
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Pagination */}
-            {paymentsTotalPages > 1 && (
-              <div className="px-6 py-6 border-t border-slate-100">
-                <Paginator
-                  currentPage={paymentFilters.page + 1}
-                  totalPages={paymentsTotalPages}
-                  onPageChange={(page) =>
-                    setPaymentFilters((f) => ({ ...f, page: page - 1 }))
-                  }
-                  pageSize={paymentFilters.limit}
-                  onPageSizeChange={(size) =>
-                    setPaymentFilters((f) => ({ ...f, limit: size, page: 0 }))
-                  }
-                />
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  "px-2.5 py-0.5 rounded-full font-semibold uppercase text-[10px] tracking-wider border",
+                                  request.requestStatus
+                                    ? statusStyles[request.requestStatus] ||
+                                        "bg-slate-100 text-slate-700 border-slate-200"
+                                    : "bg-slate-100 text-slate-600 border-slate-200"
+                                )}
+                              >
+                                {request.requestStatus || "Sin estado"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <div className="flex items-center justify-center gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-slate-500 hover:text-sky-700 hover:bg-sky-50"
+                                  onClick={() => {
+                                    setSelectedFullRequest(request);
+                                    setIsDetailOpen(true);
+                                  }}
+                                  title="Ver detalle"
+                                  disabled={isLoadingReports || isLoadingFullRequest}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-slate-500 hover:text-amber-700 hover:bg-amber-50"
+                                  onClick={() => {
+                                    setSelectedFullRequest(request);
+                                    setIsEditOpen(true);
+                                  }}
+                                  title="Editar"
+                                  disabled={isLoadingReports || isLoadingFullRequest}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                    {!isLoadingReports && filteredRequests.length === 0 && (
+                      <TableRow>
+                        <TableCell
+                          colSpan={6}
+                          className="h-32 text-center text-slate-500 font-medium"
+                        >
+                          No se encontraron resultados para los filtros seleccionados
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
               </div>
-            )}
-          </CardContent>
-        </Card>
+
+              {/* Pagination */}
+              {reportsData && reportsData.meta.totalPages && reportsData.meta.totalPages > 1 && (
+                <div className="px-6 py-4 border-t border-slate-200/80 bg-slate-50/70">
+                  <Paginator
+                    currentPage={filters.page}
+                    totalPages={reportsData.meta.totalPages}
+                    onPageChange={(page) =>
+                      setFilters((f) => ({ ...f, page: page }))
+                    }
+                    pageSize={filters.limit}
+                    onPageSizeChange={(size) =>
+                      setFilters((f) => ({ ...f, limit: size, page: 1 }))
+                    }
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Distributor Management Card */}
+          <Card className="overflow-hidden py-0 gap-0">
+            <CardContent className="p-0">
+              {/* Header */}
+              <div className="px-6 py-4 border-b border-slate-200/80 bg-gradient-to-r from-indigo-50/60 via-white to-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-200/80">
+                    <Bike className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900">
+                      Gestión de Repartidores
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Rendimiento de entregas y estado de liquidación
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  className="h-9 border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 rounded-xl font-semibold transition-all min-w-[170px]"
+                  onClick={handleExportDistributors}
+                >
+                  <Download className="mr-1.5 h-4 w-4" /> Exportar a Excel
+                </Button>
+              </div>
+
+              {/* Filters */}
+              <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 ml-0.5">
+                    Liquidación pendiente
+                  </label>
+                  <Select
+                    value={distFilters.payment_status}
+                    onValueChange={(v) =>
+                      setDistFilters((f) => ({
+                        ...f,
+                        payment_status: v,
+                        page: 0,
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder="Todas" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todas</SelectItem>
+                      <SelectItem value="Pagado">Pagado</SelectItem>
+                      <SelectItem value="Pendiente">Pendiente</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 ml-0.5">
+                    Buscar Repartidor
+                  </label>
+                  <div className="relative group">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-sky-600 transition-colors" />
+                    <Input
+                      placeholder="Nombre..."
+                      className="h-10 pl-10"
+                      value={distFilters.search}
+                      onChange={(e) =>
+                        setDistFilters((f) => ({
+                          ...f,
+                          search: e.target.value,
+                          page: 0,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Table */}
+              <div className="border-t border-slate-200/80">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="py-3.5 pl-6">REPARTIDOR</TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        ENTREGAS COMPLETADAS
+                      </TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        TIPO ENTREGA
+                      </TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        LIQUIDACIÓN
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoadingDistributors
+                      ? Array.from({ length: 3 }).map((_, i) => (
+                          <TableRow key={i}>
+                            <TableCell className="pl-6 py-4">
+                              <Skeleton className="h-9 w-40 rounded-lg bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-4 w-12 mx-auto bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-7 w-24 mx-auto rounded-full bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-4 w-20 mx-auto bg-slate-200/80" />
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      : distributorsList.map((item, idx) => (
+                          <TableRow key={idx}>
+                            <TableCell className="pl-6 py-4">
+                              <div className="flex items-center gap-3">
+                                <div className="h-9 w-9 rounded-full bg-gradient-to-br from-sky-100 to-blue-100 flex items-center justify-center text-[11px] font-semibold text-[#0A4A73] ring-1 ring-sky-200 uppercase">
+                                  {getInitials(
+                                    item.distributorName || item.title || item.name || "S/N"
+                                  )}
+                                </div>
+                                <span className="font-semibold text-slate-900">
+                                  {item.distributorName || item.title || item.name || "Sin nombre"}
+                                </span>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-center font-bold text-slate-800 tabular-nums">
+                              {distributorDeliveryStats[item.id] || 0}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              {(item.deliveryType || item.transportationType?.name) ===
+                              "Prioritaria" ? (
+                                <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold px-3 py-0.5 hover:bg-indigo-100">
+                                  <Zap className="h-3 w-3 mr-1.5 fill-indigo-600" />
+                                  Prioritaria
+                                </Badge>
+                              ) : (
+                                <Badge
+                                  variant="outline"
+                                  className="bg-slate-50 text-slate-700 border-slate-200 font-medium px-3 py-0.5"
+                                >
+                                  <PackageIcon className="h-3 w-3 mr-1.5 text-slate-400" />
+                                  {item.deliveryType || item.transportationType?.name || "Normal"}
+                                </Badge>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <div className="flex items-center justify-center gap-2">
+                                {item.paymentStatus?.toLowerCase() === "pagado" ||
+                                item.paymentStatus?.toLowerCase() === "paid" ? (
+                                  <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700 font-semibold text-[11px] uppercase">
+                                    <Check className="h-3 w-3" />
+                                    Pagado
+                                  </div>
+                                ) : (
+                                  <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-rose-700 font-semibold text-[11px] uppercase">
+                                    <div className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                                    Pendiente
+                                  </div>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                    {!isLoadingDistributors && distributorsList.length === 0 && (
+                      <TableRow>
+                        <TableCell
+                          colSpan={4}
+                          className="h-32 text-center text-slate-500 font-medium"
+                        >
+                          No se encontraron repartidores registrados
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Pagination */}
+              {distTotalPages > 1 && (
+                <div className="px-6 py-4 border-t border-slate-200/80 bg-slate-50/70">
+                  <Paginator
+                    currentPage={distFilters.page + 1}
+                    totalPages={distTotalPages}
+                    onPageChange={(page) =>
+                      setDistFilters((f) => ({ ...f, page: page - 1 }))
+                    }
+                    pageSize={distFilters.limit}
+                    onPageSizeChange={(size) =>
+                      setDistFilters((f) => ({ ...f, limit: size, page: 0 }))
+                    }
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Generated Payments Card */}
+          <Card className="overflow-hidden py-0 gap-0">
+            <CardContent className="p-0">
+              {/* Header */}
+              <div className="px-6 py-4 border-b border-slate-200/80 bg-gradient-to-r from-emerald-50/60 via-white to-white flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/80">
+                    <CreditCard className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900">
+                      Pagos Generados (Módulo Costos)
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Liquidaciones emitidas a repartidores
+                    </p>
+                  </div>
+                </div>
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1">
+                  <History className="h-3.5 w-3.5 text-emerald-600" />
+                  <span className="text-xs font-semibold text-emerald-700">
+                    Historial de Pagos
+                  </span>
+                </div>
+              </div>
+
+              {/* Table */}
+              <div>
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="py-3.5 pl-6">
+                        REPARTIDOR / TÍTULO
+                      </TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        VALOR BASE
+                      </TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        ADICIONALES
+                      </TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        DESCUENTOS
+                      </TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        TOTAL PAGADO
+                      </TableHead>
+                      <TableHead className="py-3.5 text-center">
+                        FECHA
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoadingPayments
+                      ? Array.from({ length: 3 }).map((_, i) => (
+                          <TableRow key={i}>
+                            <TableCell className="pl-6 py-4">
+                              <Skeleton className="h-4 w-40 rounded-lg bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-4 w-20 mx-auto bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-4 w-20 mx-auto bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-4 w-20 mx-auto bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-6 w-24 mx-auto rounded-full bg-slate-200/80" />
+                            </TableCell>
+                            <TableCell>
+                              <Skeleton className="h-4 w-24 mx-auto bg-slate-200/80" />
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      : paymentsList.map((payment: any, idx: number) => (
+                          <TableRow key={payment.id || idx}>
+                            <TableCell className="pl-6 py-4">
+                              <div className="flex flex-col">
+                                <span className="font-semibold text-slate-900">
+                                  {payment.title || "Pago sin título"}
+                                </span>
+                                {payment.distributor && (
+                                  <span className="text-xs text-slate-500">
+                                    {payment.distributor.title || payment.distributor.name}
+                                  </span>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-center text-slate-700 font-medium tabular-nums">
+                              {formatCurrency(payment.baseValue || 0)}
+                            </TableCell>
+                            <TableCell className="text-center text-sky-700 font-semibold tabular-nums">
+                              + {formatCurrency(payment.additionalAmount || 0)}
+                            </TableCell>
+                            <TableCell className="text-center text-rose-600 font-semibold tabular-nums">
+                              - {formatCurrency(payment.discountAmount || 0)}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <div className="inline-flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full font-bold text-xs tabular-nums border border-emerald-200">
+                                <DollarSign className="h-3.5 w-3.5" />
+                                {formatCurrency(payment.totalAmount || 0)}
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-center text-slate-500 text-xs font-medium tabular-nums">
+                              {payment._creationTime
+                                ? new Date(payment._creationTime).toLocaleDateString(
+                                    "es-CO",
+                                    {
+                                      year: "numeric",
+                                      month: "short",
+                                      day: "numeric",
+                                    }
+                                  )
+                                : "N/A"}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                    {!isLoadingPayments && paymentsList.length === 0 && (
+                      <TableRow>
+                        <TableCell
+                          colSpan={6}
+                          className="h-32 text-center text-slate-500 font-medium"
+                        >
+                          No hay pagos generados recientemente
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Pagination */}
+              {paymentsTotalPages > 1 && (
+                <div className="px-6 py-4 border-t border-slate-200/80 bg-slate-50/70">
+                  <Paginator
+                    currentPage={paymentFilters.page + 1}
+                    totalPages={paymentsTotalPages}
+                    onPageChange={(page) =>
+                      setPaymentFilters((f) => ({ ...f, page: page - 1 }))
+                    }
+                    pageSize={paymentFilters.limit}
+                    onPageSizeChange={(size) =>
+                      setPaymentFilters((f) => ({ ...f, limit: size, page: 0 }))
+                    }
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* Modals */}

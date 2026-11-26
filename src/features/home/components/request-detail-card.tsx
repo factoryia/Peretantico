@@ -100,7 +100,7 @@ export function RequestDetailCard({
             )}
 
             {observations && (
-              <div className="mt-3 bg-gray-50 p-2.5 rounded-lg">
+              <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
                 <DataPoint
                   label="Observaciones / Mensaje del Usuario"
                   value={
@@ -138,7 +138,7 @@ export function RequestDetailCard({
               value={waterInfo.requiresRadicado ? "Sí" : "No"}
             />
             {observations && (
-              <div className="mt-3 bg-gray-50 p-2.5 rounded-lg">
+              <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
                 <DataPoint
                   label="Observaciones"
                   value={
@@ -174,7 +174,7 @@ export function RequestDetailCard({
               }
             />
             {observations && (
-              <div className="mt-3 bg-gray-50 p-2.5 rounded-lg">
+              <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
                 <DataPoint
                   label="Observaciones"
                   value={
@@ -228,8 +228,8 @@ export function RequestDetailCard({
             <div className="space-y-6">
               <div className="flex items-center gap-4">
                 <div className="flex-1">
-                  <div className="bg-[#F0F9FF] border border-[#bae6fd] text-[#0C4A6E] px-4 py-3 rounded-lg font-semibold text-lg">
-                    <p className="text-[12.8px] text-[#0369A1] font-medium mb-1.5 uppercase">
+                  <div className="bg-sky-50 border border-sky-200 text-[#0A4A73] px-4 py-3 rounded-xl font-semibold text-lg">
+                    <p className="text-xs text-sky-700 font-semibold mb-1 uppercase tracking-wider">
                       Folio de Matrícula Inmobiliaria
                     </p>
                     {(request.infoService as PropertyUnbundlingInfoService)
@@ -271,7 +271,7 @@ export function RequestDetailCard({
               </div>
 
               {observations && (
-                <div className="mt-3 bg-gray-50 p-2.5 rounded-lg">
+                <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50 p-3">
                   <DataPoint
                     label="Observaciones"
                     value={

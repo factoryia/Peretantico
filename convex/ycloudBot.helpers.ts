@@ -155,7 +155,7 @@ export function isStronglyOffTopic(normalized: string, raw: string): boolean {
     /\b(programacion|programar|codigo|code|python|javascript|typescript|react|node|sql|html|css|api|algoritmo|bug|debug)\b/,
     /\b(chiste|cuentame un chiste|cuento|poema|cancion|letra|horoscopo|pelicula|serie|partido|resultado del partido)\b/,
     /\b(clima|tiempo|temperatura|pronostico|llovera|va a llover|soleado|nublado)\b/,
-    /\b(dolar|dolares|euro|euros|peso mexicano|peso argentino|moneda|divisa|tasa de cambio|tipo de cambio|convertir moneda|conversion de moneda|cuanto vale)\b/,
+    /\b(dolar|dolares|euro|euros|peso mexicano|peso argentino|moneda|divisa|tasa de cambio|tipo de cambio|convertir moneda|conversion de moneda)\b/,
     /\b(redacta|redactar|escribe|escribime|escribeme|corrige|mejora|reescribe|editar|redaccion)\b.*\b(correo|email|mail|carta|mensaje)\b/,
     /\b(capital de|quien es|quien fue|que significa|definicion de|explicame|explica|datos de|informacion sobre|historia de)\b/,
     /\b(tarea|tareas|trabajo del colegio|trabajo de la universidad|ensayo|resumen|investigacion|examen|quiz|parcial|respuesta correcta|ayuda academica|tutoria|clase de)\b/,
@@ -170,7 +170,7 @@ export function isOnTopicMessage(normalized: string, raw: string): boolean {
   if (/\breq\s*\d{3,}\b/.test(normalized)) return true;
 
   if (
-    /\b(servicio|servicios|solicitud|solicitudes|pedido|pedidos|estado|seguimiento|consultar|consulta|precio|costo|valor|pago|pagar|prioridad|prioritario|radicacion|autorizacion|cita|citas|medicamento|medicamentos|domicilio|entrega)\b/.test(
+    /\b(servicio|servicios|solicitud|solicitudes|pedido|pedidos|estado|seguimiento|consultar|consulta|precio|precios|tarifa|tarifas|costo|costos|valor|valores|cuanto cuesta|cuanto vale|pago|pagar|prioridad|prioritario|radicacion|autorizacion|cita|citas|medicamento|medicamentos|domicilio|entrega)\b/.test(
       normalized
     )
   ) {
@@ -185,7 +185,7 @@ export function isOnTopicMessage(normalized: string, raw: string): boolean {
     return true;
   }
 
-  if (/\b(documento|cedula|cc|ti|pasaporte|nombre|apellido|direccion|correo|email|telefono|celular|whatsapp|archivo|adjunto|soporte)\b/.test(normalized)) {
+  if (/\b(documento|documentos|cedula|cc|ti|pasaporte|nombre|apellido|direccion|correo|email|telefono|celular|whatsapp|archivo|archivos|adjunto|adjuntos|soporte|soportes|comprobante|pdf|imagen|imagenes|foto|fotos)\b/.test(normalized)) {
     return true;
   }
 
@@ -423,6 +423,9 @@ export function buildInboundContextPrompt(args: {
   resolvedProfileId?: string | null;
   resolvedProfileName?: string | null;
   mediaType?: string | null;
+  mediaUrl?: string | null;
+  mediaFilename?: string | null;
+  mediaFilenames?: string[] | null;
   mediaStorageId?: string | null;
   mediaStorageIds?: string[] | null;
   sessionState?: string | null;
@@ -436,6 +439,10 @@ export function buildInboundContextPrompt(args: {
     args.resolvedProfileId ? `profileId=${args.resolvedProfileId}` : undefined,
     args.resolvedProfileName ? `profileName=${args.resolvedProfileName}` : undefined,
     args.mediaType ? `mediaType=${args.mediaType}` : undefined,
+    args.mediaFilename ? `mediaFilename=${args.mediaFilename}` : undefined,
+    args.mediaFilenames && args.mediaFilenames.length > 0
+      ? `mediaFilenames=[${args.mediaFilenames.join(",")}]`
+      : undefined,
     args.mediaStorageId ? `mediaStorageId=${args.mediaStorageId}` : undefined,
     args.mediaStorageIds && args.mediaStorageIds.length > 0
       ? `mediaStorageIds=[${args.mediaStorageIds.join(",")}]`

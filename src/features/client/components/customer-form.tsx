@@ -16,6 +16,7 @@ import {
   Upload,
   X,
   CheckCircle2,
+  type LucideIcon,
 } from "lucide-react";
 
 import { api } from "../../../../convex/_generated/api";
@@ -92,9 +93,21 @@ interface CustomerFormProps {
   onCancel: () => void;
 }
 
+const EMPTY_CUSTOMER_VALUES = {
+  fullName: "",
+  documentType: "",
+  documentNumber: "",
+  phoneNumber: "",
+  email: "",
+  department: "",
+  municipality: "",
+  address: "",
+  photo_document: undefined,
+};
+
 export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
   const queryClient = useQueryClient();
-  const [selectedDepto, setSelectedDepto] = useState<string>("");
+  const [keepOpenAfterCreate, setKeepOpenAfterCreate] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>(
     customer?.attachments ?? []
   );
@@ -107,63 +120,51 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
 
   const handleUpload = async (profileId: string, file: File) => {
     const postUrl = await generateUploadUrl();
+    const contentType = file.type || "application/octet-stream";
     const result = await fetch(postUrl, {
       method: "POST",
-      headers: { "Content-Type": file.type },
+      headers: { "Content-Type": contentType },
       body: file,
     });
-    
+
     if (!result.ok) throw new Error("Upload failed");
-    
+
     const { storageId } = await result.json();
-    
+
     const attachmentId = await addAttachment({
       profileId: profileId as Id<"profiles">,
       fileName: file.name,
       storageId: storageId,
-      mimeType: file.type,
+      mimeType: contentType,
       size: file.size,
     });
 
     return {
       id: attachmentId,
       fileName: file.name,
-      url: "", // URL is not returned immediately, but we can refetch or just ignore for now
-      mimeType: file.type,
+      url: "",
+      mimeType: contentType,
       size: file.size,
     };
   };
 
-  const form = useForm<z.infer<typeof customerSchema>>({
-    resolver: zodResolver(customerSchema) as any,
-    defaultValues: customer
-      ? normalizeCustomerData(customer)
-      : {
-          fullName: "",
-          documentType: "",
-          documentNumber: "",
-          phoneNumber: "",
-          email: "",
-          department: "",
-          municipality: "",
-          address: "",
-          photo_document: undefined,
-        },
+  type CustomerFormInput = z.input<typeof customerSchema>;
+  type CustomerFormOutput = z.output<typeof customerSchema>;
+
+  const form = useForm<CustomerFormInput, unknown, CustomerFormOutput>({
+    resolver: zodResolver(customerSchema),
+    defaultValues: customer ? normalizeCustomerData(customer) : EMPTY_CUSTOMER_VALUES,
   });
+
+  const selectedDepto = form.watch("department") || "";
 
   // Pre-cargar valores al editar/ver
   useEffect(() => {
     if (customer && mode !== "create") {
       const normalizedCustomer = normalizeCustomerData(customer);
       form.reset(normalizedCustomer);
-      if (normalizedCustomer?.department) {
-        setSelectedDepto(normalizedCustomer.department);
-      }
-      setAttachments(customer.attachments ?? []);
     } else if (mode === "create") {
-      form.reset();
-      setSelectedDepto("");
-      setAttachments([]);
+      form.reset(EMPTY_CUSTOMER_VALUES);
     }
   }, [customer, mode, form]);
 
@@ -186,14 +187,14 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
 
       if (mode === "create") {
         const newId = await createCustomer({
-          fullName: cleanValues.fullName,
+          fullName: cleanValues.fullName.trim(),
           documentType: cleanValues.documentType,
-          documentNumber: cleanValues.documentNumber,
-          phoneNumber: cleanValues.phoneNumber,
-          email: cleanValues.email,
+          documentNumber: cleanValues.documentNumber.trim(),
+          phoneNumber: cleanValues.phoneNumber.trim(),
+          email: cleanValues.email?.trim() || undefined,
           department: cleanValues.department,
           municipality: cleanValues.municipality,
-          address: cleanValues.address,
+          address: cleanValues.address.trim(),
           // Sin esto el backend devolvía el perfil que ya tenía ese teléfono y
           // el cliente nuevo nunca se creaba, sin mostrar ningún error.
           failIfPhoneExists: true,
@@ -203,27 +204,46 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
       } else if (mode === "edit" && customer?.id) {
         await updateCustomer({
           id: customer.id as Id<"profiles">,
-          fullName: cleanValues.fullName,
+          fullName: cleanValues.fullName.trim(),
           documentType: cleanValues.documentType,
-          documentNumber: cleanValues.documentNumber,
-          phoneNumber: cleanValues.phoneNumber,
-          email: cleanValues.email,
+          documentNumber: cleanValues.documentNumber.trim(),
+          phoneNumber: cleanValues.phoneNumber.trim(),
+          email: cleanValues.email?.trim() || undefined,
           department: cleanValues.department,
           municipality: cleanValues.municipality,
-          address: cleanValues.address,
+          address: cleanValues.address.trim(),
         });
         profileId = customer.id;
         toast.success("Cliente actualizado correctamente");
       }
 
       if (mode === "create" && profileId && files.length > 0) {
-        await handleUpload(profileId, files[0] as File);
-        toast.success("Documento de identidad cargado");
+        for (const file of files as File[]) {
+          await handleUpload(profileId, file);
+        }
+        toast.success(
+          files.length === 1
+            ? "Documento cargado correctamente"
+            : `${files.length} documentos cargados correctamente`
+        );
       }
 
       queryClient.invalidateQueries({ queryKey: [PROFILE_QUERY_KEY] });
-      onCancel();
-      form.reset();
+
+      if (mode === "create" && keepOpenAfterCreate) {
+        setKeepOpenAfterCreate(false);
+        form.reset({
+          ...EMPTY_CUSTOMER_VALUES,
+          documentType: cleanValues.documentType,
+          department: cleanValues.department,
+          municipality: cleanValues.municipality,
+        });
+        setAttachments([]);
+      } else {
+        setKeepOpenAfterCreate(false);
+        onCancel();
+        form.reset(EMPTY_CUSTOMER_VALUES);
+      }
     } catch (error) {
       console.error(error);
       const errorMessage = getFormErrorMessage(
@@ -245,7 +265,7 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
     }
   };
 
-  const { isSubmitting, isValid } = form.formState;
+  const { isSubmitting } = form.formState;
 
   // Obtener tipos de documento
   const { data: documentTypeOptions = [] } = useQuery({
@@ -253,7 +273,7 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
     queryFn: fetchDocumentTypeTaxonomy,
   });
 
-  const sectionHeader = (icon: any, title: string) => {
+  const sectionHeader = (icon: LucideIcon, title: string) => {
     const Icon = icon;
     return (
       <div className="flex items-center gap-2.5 pb-2 mb-4 border-b border-gray-100">
@@ -429,7 +449,6 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
                           value={field.value}
                           onValueChange={(value) => {
                             field.onChange(value);
-                            setSelectedDepto(value);
                             form.setValue("municipality", "");
                           }}
                           disabled={isFieldDisabled()}
@@ -539,8 +558,7 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
                               : "Cargar Documento de Identidad"}
                           </p>
                           <p className="text-[10px] text-slate-500 font-medium">
-                            Formatos permitidos: JPG, PNG, PDF. Imagen por ambas
-                            caras.
+                            Formatos permitidos: JPG, PNG, WEBP, PDF, Word, Excel y demás documentos.
                           </p>
                         </div>
 
@@ -549,36 +567,49 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
                           type="file"
                           className="hidden"
                           multiple
-                          accept="image/*,application/pdf"
+                          accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
                           disabled={isFieldDisabled()}
                           onChange={async (e) => {
-                            const files = e.target.files
+                            const selectedFiles = e.target.files
                               ? Array.from(e.target.files)
                               : [];
-                            field.onChange(files);
-                            if (files.length > 0) {
-                              const first = files[0] as File;
-                              if (mode !== "create" && customer?.id) {
-                                try {
-                                  const attachment = await handleUpload(customer.id, first);
-                                  toast.success("Documento de identidad cargado");
-                                  setAttachments((prev) => [...prev, {
+                            if (selectedFiles.length === 0) return;
+
+                            const existing = Array.isArray(field.value) ? field.value : [];
+                            const combined = [...existing, ...selectedFiles];
+                            field.onChange(combined);
+
+                            if (mode !== "create" && customer?.id) {
+                              try {
+                                const uploaded: Attachment[] = [];
+                                for (const file of selectedFiles) {
+                                  const attachment = await handleUpload(customer.id, file);
+                                  uploaded.push({
                                     id: attachment.id,
                                     url: attachment.url,
                                     fileName: attachment.fileName,
                                     mimeType: attachment.mimeType,
-                                    size: attachment.size
-                                  }]);
-                                } catch (err) {
-                                  console.error(err);
-                                  toast.error("Error al subir el documento");
+                                    size: attachment.size,
+                                  });
                                 }
-                              } else {
-                                toast.info(
-                                  "El documento se subirá al crear el cliente"
+                                setAttachments((prev) => [...prev, ...uploaded]);
+                                toast.success(
+                                  uploaded.length === 1
+                                    ? "Documento cargado correctamente"
+                                    : `${uploaded.length} documentos cargados correctamente`
                                 );
+                              } catch (err) {
+                                console.error(err);
+                                toast.error("Error al subir uno o más documentos");
                               }
+                            } else {
+                              toast.info(
+                                selectedFiles.length === 1
+                                  ? "El documento se subirá al crear el cliente"
+                                  : `${selectedFiles.length} documentos se subirán al crear el cliente`
+                              );
                             }
+                            e.target.value = "";
                           }}
                         />
                       </label>
@@ -687,21 +718,34 @@ export function CustomerForm({ customer, mode, onCancel }: CustomerFormProps) {
         </div>
 
         {/* ACTIONS */}
-        <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 mt-4 border-t border-slate-100">
+        <div className="flex flex-col sm:flex-row justify-end gap-2.5 pt-6 mt-4 border-t border-slate-100">
           <Button
             type="button"
             variant="ghost"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="h-10 px-6 rounded-lg text-slate-500 font-bold text-[11px] uppercase tracking-widest hover:bg-slate-100 transition-all"
+            className="h-10 px-5 rounded-lg text-slate-500 font-bold text-[11px] uppercase tracking-widest hover:bg-slate-100 transition-all"
           >
             Cancelar
           </Button>
 
+          {mode === "create" ? (
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => setKeepOpenAfterCreate(true)}
+              className="h-10 px-5 rounded-lg border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 font-bold text-[11px] uppercase tracking-widest transition-all"
+            >
+              Guardar y crear otro
+            </Button>
+          ) : null}
+
           <Button
             type="submit"
-            disabled={isSubmitting || !isValid}
-            className={`h-10 px-8 rounded-lg font-bold text-[11px] uppercase tracking-widest transition-all shadow-sm ${
+            disabled={isSubmitting}
+            onClick={() => setKeepOpenAfterCreate(false)}
+            className={`h-10 px-7 rounded-lg font-bold text-[11px] uppercase tracking-widest transition-all shadow-sm ${
               mode === "create"
                 ? "bg-blue-600 hover:bg-blue-700 text-white"
                 : "bg-slate-900 hover:bg-slate-800 text-white"

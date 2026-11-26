@@ -39,6 +39,7 @@ import type * as system_ai_agents_tanticoAgent from "../system/ai/agents/tantico
 import type * as system_ai_constants from "../system/ai/constants.js";
 import type * as system_ai_escalationReply from "../system/ai/escalationReply.js";
 import type * as system_ai_kimi from "../system/ai/kimi.js";
+import type * as system_ai_openai from "../system/ai/openai.js";
 import type * as system_ai_requestCompletion from "../system/ai/requestCompletion.js";
 import type * as system_ai_tools_createApplicantProfile from "../system/ai/tools/createApplicantProfile.js";
 import type * as system_ai_tools_createRequest from "../system/ai/tools/createRequest.js";
@@ -98,6 +99,7 @@ declare const fullApi: ApiFromModules<{
   "system/ai/constants": typeof system_ai_constants;
   "system/ai/escalationReply": typeof system_ai_escalationReply;
   "system/ai/kimi": typeof system_ai_kimi;
+  "system/ai/openai": typeof system_ai_openai;
   "system/ai/requestCompletion": typeof system_ai_requestCompletion;
   "system/ai/tools/createApplicantProfile": typeof system_ai_tools_createApplicantProfile;
   "system/ai/tools/createRequest": typeof system_ai_tools_createRequest;

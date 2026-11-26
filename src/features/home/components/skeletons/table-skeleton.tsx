@@ -10,66 +10,58 @@ import {
 
 export function TableSkeleton() {
   return (
-    <div className="rounded-lg border bg-white shadow-sm overflow-hidden">
-      <div className="p-6 border-b bg-white">
-        <h3 className="text-lg font-semibold leading-none tracking-tight">
-          <Skeleton className="h-6 w-32" />
-        </h3>
-        <div className="mt-1">
-          <Skeleton className="h-4 w-48" />
-        </div>
+    <div className="surface-card rounded-2xl overflow-hidden">
+      <div className="px-6 py-4 border-b border-slate-200/80">
+        <Skeleton className="h-5 w-36 bg-slate-200/80" />
+        <Skeleton className="h-3.5 w-48 mt-2 bg-slate-100" />
       </div>
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader className="bg-gray-100">
-            <TableRow>
-              <TableHead className="w-[150px] py-4 px-6">
-                <Skeleton className="h-3 w-16" />
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="w-[150px] py-3.5 px-6">
+                <Skeleton className="h-3 w-16 bg-slate-200/80" />
               </TableHead>
-              <TableHead className="py-4 px-6">
-                <Skeleton className="h-3 w-20" />
+              <TableHead className="py-3.5 px-6">
+                <Skeleton className="h-3 w-20 bg-slate-200/80" />
               </TableHead>
-              <TableHead className="py-4 px-6">
-                <Skeleton className="h-3 w-24" />
+              <TableHead className="py-3.5 px-6">
+                <Skeleton className="h-3 w-24 bg-slate-200/80" />
               </TableHead>
-              <TableHead className="py-4 px-6">
-                <Skeleton className="h-3 w-20" />
+              <TableHead className="py-3.5 px-6">
+                <Skeleton className="h-3 w-20 bg-slate-200/80" />
               </TableHead>
-              <TableHead className="py-4 px-6">
-                <Skeleton className="h-3 w-16" />
+              <TableHead className="py-3.5 px-6">
+                <Skeleton className="h-3 w-16 bg-slate-200/80" />
               </TableHead>
-              <TableHead className="text-center py-4 px-6">
-                <Skeleton className="h-3 w-20 mx-auto" />
+              <TableHead className="text-center py-3.5 px-6">
+                <Skeleton className="h-3 w-20 mx-auto bg-slate-200/80" />
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {Array.from({ length: 5 }).map((_, index) => (
-              <TableRow
-                key={index}
-                className="even:bg-gray-100 transition-colors"
-              >
+              <TableRow key={index}>
                 <TableCell className="py-4 px-6">
-                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-5 w-24 rounded-md bg-slate-200/70" />
                 </TableCell>
                 <TableCell className="py-4 px-6">
-                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-32 bg-slate-200/70" />
                 </TableCell>
                 <TableCell className="py-4 px-6">
-                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-4 w-28 bg-slate-100" />
                 </TableCell>
                 <TableCell className="py-4 px-6">
-                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-4 w-28 bg-slate-100" />
                 </TableCell>
                 <TableCell className="py-4 px-6">
-                  <Skeleton className="h-6 w-20 rounded-full" />
+                  <Skeleton className="h-6 w-20 rounded-full bg-slate-200/70" />
                 </TableCell>
                 <TableCell className="py-4 px-6">
                   <div className="flex items-center justify-center gap-1">
-                    <Skeleton className="h-8 w-8 rounded-md" />
-                    <Skeleton className="h-8 w-8 rounded-md" />
-                    <Skeleton className="h-8 w-8 rounded-md" />
-                    <Skeleton className="h-8 w-8 rounded-md" />
+                    <Skeleton className="h-8 w-8 rounded-lg bg-slate-100" />
+                    <Skeleton className="h-8 w-8 rounded-lg bg-slate-100" />
+                    <Skeleton className="h-8 w-8 rounded-lg bg-slate-100" />
                   </div>
                 </TableCell>
               </TableRow>
@@ -78,14 +70,13 @@ export function TableSkeleton() {
         </Table>
       </div>
 
-      {/* Skeleton de paginación */}
-      <div className="p-4 border-t">
+      <div className="px-6 py-4 border-t border-slate-200/80 bg-slate-50/70">
         <div className="flex items-center justify-between">
-          <Skeleton className="h-4 w-48" />
-          <div className="flex gap-2">
-            <Skeleton className="h-9 w-24" />
-            <Skeleton className="h-9 w-24" />
-            <Skeleton className="h-9 w-24" />
+          <Skeleton className="h-9 w-36 rounded-xl bg-slate-200/70" />
+          <div className="flex gap-1.5">
+            <Skeleton className="h-8 w-8 rounded-lg bg-slate-200/70" />
+            <Skeleton className="h-8 w-8 rounded-lg bg-slate-200/80" />
+            <Skeleton className="h-8 w-8 rounded-lg bg-slate-200/70" />
           </div>
         </div>
       </div>

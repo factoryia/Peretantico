@@ -3,16 +3,18 @@ import { cn } from "@/lib/utils";
 import { mapRequestStatusToLabel } from "./request-status-badge";
 
 const deliveryStatusStyles: Record<string, string> = {
-  "En proceso": "rounded-full border-orange-200 bg-orange-100 text-orange-800",
-  EnProceso: "rounded-full border-orange-200 bg-orange-100 text-orange-800",
-  Completada: "rounded-full border-green-200 bg-green-100 text-green-800",
-  Atendida: "rounded-full border-green-200 bg-green-100 text-green-800",
-  Finalizada: "rounded-full border-green-200 bg-green-100 text-green-800",
-  Incompleta: "rounded-full border-yellow-200 bg-yellow-100 text-yellow-800",
-  "Completada parcialmente": "rounded-full border-yellow-200 bg-yellow-100 text-yellow-800",
-  "Parcialmente completada": "rounded-full border-yellow-200 bg-yellow-100 text-yellow-800",
-  "No completada": "rounded-full border-red-200 bg-red-100 text-red-800",
-  "Sin estado": "rounded-full border-slate-200 bg-slate-100 text-slate-500",
+  "En proceso": "rounded-full border-sky-200 bg-sky-50 text-sky-700",
+  EnProceso: "rounded-full border-sky-200 bg-sky-50 text-sky-700",
+  Completada: "rounded-full border-emerald-200 bg-emerald-50 text-emerald-700",
+  Atendida: "rounded-full border-emerald-200 bg-emerald-50 text-emerald-700",
+  Finalizada: "rounded-full border-emerald-200 bg-emerald-50 text-emerald-700",
+  Incompleta: "rounded-full border-amber-200 bg-amber-50 text-amber-700",
+  "Completada parcialmente":
+    "rounded-full border-amber-200 bg-amber-50 text-amber-700",
+  "Parcialmente completada":
+    "rounded-full border-amber-200 bg-amber-50 text-amber-700",
+  "No completada": "rounded-full border-rose-200 bg-rose-50 text-rose-700",
+  "Sin estado": "rounded-full border-slate-200 bg-slate-100 text-slate-600",
 };
 
 function getDeliveryStatusLabel(status?: string | null): string {
@@ -36,7 +38,7 @@ export function DeliveryStatusBadge({ status, className }: DeliveryStatusBadgePr
     deliveryStatusStyles["Sin estado"];
 
   return (
-    <Badge variant="outline" className={cn("px-3 py-1 text-xs font-semibold", style, className)}>
+    <Badge variant="outline" className={cn("px-2.5 py-0.5 text-xs font-medium", style, className)}>
       {label}
     </Badge>
   );

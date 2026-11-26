@@ -66,28 +66,31 @@ export function DistributorDashboard() {
     <div className="flex h-full flex-col">
       <SidebarHeader title="Mis Entregas" />
 
-      <div className="flex-1 overflow-auto p-5">
-        <div className="mx-auto max-w-4xl space-y-6">
-          <div className="flex items-center justify-between max-sm:flex-col max-sm:text-center">
-            <div className="max-sm:pb-3">
-              <h2 className="text-2xl font-bold text-slate-900">
+      <div className="flex-1 overflow-auto p-4 md:p-6">
+        <div className="mx-auto max-w-4xl space-y-6 pb-8">
+          <div className="surface-card rounded-2xl p-5 flex items-center justify-between gap-4 max-sm:flex-col max-sm:text-center">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-0.5 text-[11px] font-semibold text-sky-700">
+                Ruta activa
+              </div>
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
                 Mis entregas pendientes
               </h2>
               <p className="text-sm text-slate-500">
                 {requests.length > 0
-                  ? `${requests.length} ${requests.length === 1 ? "solicitud pendiente" : "solicitudes pendientes"}`
+                  ? `${requests.length} ${requests.length === 1 ? "solicitud pendiente" : "solicitudes pendientes"} por gestionar`
                   : "Sin solicitudes pendientes por gestionar"}
               </p>
             </div>
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={() => refetch()}
               disabled={isFetching || isLoading}
-              className="text-orange-600 hover:bg-orange-50 hover:text-orange-700"
+              className="h-9 border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 hover:text-sky-800"
             >
               <RefreshCw
-                className={`mr-2 h-4 w-4 ${
+                className={`mr-1.5 h-4 w-4 ${
                   isFetching || isLoading ? "animate-spin" : ""
                 }`}
               />

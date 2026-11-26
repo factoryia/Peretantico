@@ -1,11 +1,12 @@
 import z from "zod";
 
 export const distributorSchema = z.object({
-  title: z.string().min(1, "El nombre es obligatorio").max(100),
+  title: z.string().trim().min(1, "El nombre completo es obligatorio").max(100, "Máximo 100 caracteres"),
   documentNumber: z
     .string()
-    .min(1)
-    .max(15)
+    .trim()
+    .min(1, "El número de documento es obligatorio")
+    .max(20, "Máximo 20 caracteres")
     .regex(/^\d+$/, "Solo se permiten números"),
   documentTypeId: z
     .string()
@@ -16,21 +17,23 @@ export const distributorSchema = z.object({
     ),
   phoneNumber: z
     .string()
-    .min(1)
-    .max(15)
-    .regex(/^\d+$/, "Solo se permiten números"),
+    .trim()
+    .min(1, "El teléfono es obligatorio")
+    .max(20, "Máximo 20 caracteres")
+    .regex(/^[\d+\s-]+$/, "Ingrese un número de teléfono válido"),
   email: z
     .string()
+    .trim()
     .min(1, "El correo es obligatorio para el acceso del repartidor")
-    .email("Correo inválido")
-    .max(100),
-  coverageAreaId: z.string().min(1),
-  transportationTypeId: z.string().min(1),
-  vehicleId: z.string().max(10).optional().or(z.literal("")),
+    .email("Correo electrónico inválido")
+    .max(100, "Máximo 100 caracteres"),
+  coverageAreaId: z.string().min(1, "Seleccione una zona de cobertura"),
+  transportationTypeId: z.string().min(1, "Seleccione un tipo de transporte"),
+  vehicleId: z.string().trim().max(30, "Máximo 30 caracteres").optional().or(z.literal("")),
   status: z.boolean(),
   currentAvailability: z.boolean(),
-  entryDate: z.string().min(1),
-  observations: z.string().max(500).optional().or(z.literal("")),
+  entryDate: z.string().min(1, "La fecha de ingreso es obligatoria"),
+  observations: z.string().max(500, "Máximo 500 caracteres").optional().or(z.literal("")),
 });
 
 export type DistributorFormValues = z.infer<typeof distributorSchema>;

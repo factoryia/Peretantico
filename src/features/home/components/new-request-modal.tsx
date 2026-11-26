@@ -167,6 +167,9 @@ export function NewRequestModal({
   // Estado para el modal de crear cliente
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [uploadingFieldId, setUploadingFieldId] = useState<string | null>(null);
+  const [uploadedFilesByField, setUploadedFilesByField] = useState<
+    Record<string, { storageId: string; url: string; fileName: string }>
+  >({});
 
   const createRequest = useMutation(api.requests.create);
   const generateUploadUrl = useMutation(api.files.generateUploadUrl);
@@ -212,6 +215,7 @@ export function NewRequestModal({
       // Reset form on close
       form.reset();
       setSelectedService(null);
+      setUploadedFilesByField({});
     }
   }, [isOpen, form]);
 
@@ -253,33 +257,59 @@ export function NewRequestModal({
     }
   };
   
-  const handleFileUpload = async (file: File): Promise<string> => {
-      const postUrl = await generateUploadUrl();
-      const result = await fetch(postUrl, {
-        method: "POST",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
-      const { storageId } = await result.json();
-      return storageId;
+  const handleFileUpload = async (
+    file: File
+  ): Promise<{ storageId: string; url: string; fileName: string }> => {
+    const postUrl = await generateUploadUrl();
+    const result = await fetch(postUrl, {
+      method: "POST",
+      headers: { "Content-Type": file.type || "application/octet-stream" },
+      body: file,
+    });
+    if (!result.ok) {
+      throw new Error("No se pudo subir el archivo");
+    }
+    const { storageId } = (await result.json()) as { storageId: Id<"_storage"> };
+    const url = (await convex.query(api.files.getFileUrl, { storageId })) ?? "";
+    return { storageId: String(storageId), url, fileName: file.name };
   };
 
   const onSubmit = async (values: any) => {
     try {
-      // Construir data dinámica
+      // Construir data dinámica y adjuntos de campos tipo File
       const requestData: RequestDataDto[] = [];
-      
+      const requestAttachments: Array<{
+        fileName: string;
+        url: string;
+        storageId?: string;
+        fieldId?: Id<"serviceFields">;
+        kind?: string;
+      }> = [];
+
       if (selectedService?.fields) {
-        selectedService.fields.forEach(field => {
-            if (!field.status) return;
-            
-            const value = values[field.id];
-            if (value !== undefined && value !== null && value !== "") {
-                requestData.push({
-                    fieldId: field.id,
-                    value: value
-                });
+        selectedService.fields.forEach((field) => {
+          if (!field.status) return;
+
+          const value = values[field.id];
+          if (value !== undefined && value !== null && value !== "") {
+            requestData.push({
+              fieldId: field.id,
+              value: value,
+            });
+          }
+
+          if (field.type === "File") {
+            const uploaded = uploadedFilesByField[field.id];
+            if (uploaded) {
+              requestAttachments.push({
+                fileName: uploaded.fileName,
+                url: uploaded.url,
+                storageId: uploaded.storageId,
+                fieldId: field.id as Id<"serviceFields">,
+                kind: "service_field",
+              });
             }
+          }
         });
       }
 
@@ -291,15 +321,20 @@ export function NewRequestModal({
         applicantId,
         serviceId,
         entryDate: new Date(values.entryDate).getTime(),
-        data: requestData.map(d => ({ fieldId: d.fieldId as Id<"serviceFields">, value: d.value })),
+        data: requestData.map((d) => ({
+          fieldId: d.fieldId as Id<"serviceFields">,
+          value: d.value,
+        })),
         paymentMethod: values.paymentMethod || undefined,
         isPrioritized: values.isPrioritized ?? false,
         requestStatus: "EnProceso",
-        attachments: [], // TODO: Implement file upload
+        attachments: requestAttachments,
         serviceValue: values.serviceValue,
         // Include priority value and estimated hours when prioritized
-        prioritizedValue: values.isPrioritized ? (values.priorityValue || 0) : undefined,
-        estimatedPrioritizedHour: values.isPrioritized ? (values.priorityEstimatedHours || undefined) : undefined,
+        prioritizedValue: values.isPrioritized ? values.priorityValue || 0 : undefined,
+        estimatedPrioritizedHour: values.isPrioritized
+          ? values.priorityEstimatedHours || undefined
+          : undefined,
         estimatedApplicationHour: values.estimatedHours,
       };
 
@@ -586,11 +621,9 @@ export function NewRequestModal({
                                 }
 
                                 if (fieldType === "File") {
-                                  const rawUrl =
-                                    formField.value as string | undefined;
-                                  const href = rawUrl;
-                                  const isUploading =
-                                    uploadingFieldId === field.id;
+                                  const uploadedMeta = uploadedFilesByField[field.id];
+                                  const href = uploadedMeta?.url;
+                                  const isUploading = uploadingFieldId === field.id;
 
                                   return (
                                     <FormItem>
@@ -602,6 +635,7 @@ export function NewRequestModal({
                                         <div className="flex flex-col gap-2">
                                           <Input
                                             type="file"
+                                            accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
                                             disabled={isUploading}
                                             onChange={async (e) => {
                                               const file =
@@ -609,13 +643,15 @@ export function NewRequestModal({
                                               if (!file) return;
                                               try {
                                                 setUploadingFieldId(field.id);
-                                                const url =
-                                                  await handleFileUpload(
-                                                    file
-                                                  );
-                                                formField.onChange(url);
+                                                const uploaded =
+                                                  await handleFileUpload(file);
+                                                setUploadedFilesByField((prev) => ({
+                                                  ...prev,
+                                                  [field.id]: uploaded,
+                                                }));
+                                                formField.onChange(uploaded.storageId);
                                                 toast.success(
-                                                  "Archivo subido correctamente"
+                                                  `Archivo "${uploaded.fileName}" subido correctamente`
                                                 );
                                               } catch {
                                                 toast.error(
@@ -627,21 +663,26 @@ export function NewRequestModal({
                                               }
                                             }}
                                           />
-                                          {href && (
-                                            <Button
-                                              type="button"
-                                              variant="outline"
-                                              size="sm"
-                                              onClick={() => {
-                                                  // Si es un storageId, necesitamos obtener la URL primero
-                                                  // Por simplicidad, asumimos que href es la URL o manejamos la apertura en otro lugar
-                                                  // En Convex, normalmente usaríamos useQuery(api.files.getFileUrl, { storageId })
-                                                  window.open(href, "_blank");
-                                              }}
-                                            >
-                                              Ver archivo
-                                            </Button>
-                                          )}
+                                          {uploadedMeta ? (
+                                            <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs">
+                                              <span className="truncate text-slate-700 font-medium">
+                                                {uploadedMeta.fileName}
+                                              </span>
+                                              {href ? (
+                                                <Button
+                                                  type="button"
+                                                  variant="outline"
+                                                  size="sm"
+                                                  className="h-7 px-2.5 text-xs"
+                                                  onClick={() => {
+                                                    window.open(href, "_blank");
+                                                  }}
+                                                >
+                                                  Ver archivo
+                                                </Button>
+                                              ) : null}
+                                            </div>
+                                          ) : null}
                                         </div>
                                       </FormControl>
                                       {field.description && (

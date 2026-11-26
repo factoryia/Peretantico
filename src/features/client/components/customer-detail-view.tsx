@@ -62,22 +62,22 @@ export function CustomerDetailView({
   };
 
   return (
-    <div className="flex flex-col animate-in fade-in duration-500 bg-white">
+    <div className="flex flex-col bg-white text-slate-900">
       {/* Header */}
-      <div className="flex items-center gap-4 p-6 border-b bg-slate-50/50">
-        <Avatar className="h-16 w-16 border-2 border-white shadow-sm">
-          <AvatarFallback className="bg-linear-to-br from-blue-600 to-indigo-700 text-white text-xl font-bold">
+      <div className="flex items-center gap-4 p-6 border-b border-slate-200/80 bg-gradient-to-r from-sky-50/80 via-white to-white">
+        <Avatar className="h-14 w-14 ring-1 ring-sky-200">
+          <AvatarFallback className="bg-gradient-to-br from-sky-50 to-sky-100 text-sky-700 text-lg font-bold">
             {getInitials(customer.fullName)}
           </AvatarFallback>
         </Avatar>
-        <div className="space-y-1">
-          <h2 className="text-xl font-bold text-gray-900">
+        <div className="space-y-1.5">
+          <h2 className="text-lg font-bold text-slate-900">
             {customer.fullName || "Sin nombre"}
           </h2>
           <div className="flex items-center gap-2">
             <Badge
-              variant="secondary"
-              className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-blue-200 text-[10px] uppercase font-bold py-0 h-5"
+              variant="outline"
+              className="bg-sky-50 text-sky-700 border-sky-200 text-[10px] uppercase font-semibold py-0.5"
             >
               <BadgeCheck className="w-3 h-3 mr-1" /> Cliente Activo
             </Badge>
@@ -87,8 +87,8 @@ export function CustomerDetailView({
 
       {/* Content in single column */}
       <div className="p-6">
-        <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 pb-6">
-          <User className="size-5 text-blue-600" />
+        <div className="text-slate-500 text-[11px] uppercase tracking-wider font-bold flex items-center gap-2 pb-5">
+          <User className="size-4 text-sky-600" />
           Datos del Cliente
         </div>
 
@@ -153,9 +153,9 @@ export function CustomerDetailView({
 
         {((profileData?.attachments && profileData.attachments.length > 0) ||
           (customer.attachments && customer.attachments.length > 0)) && (
-          <div className="mt-4 pt-4 border-t border-gray-100">
-            <div className="text-[#6B7280] text-[12.8px] uppercase font-semibold flex items-center gap-2.5 mb-4">
-              <FileText className="size-5 text-blue-600" />
+          <div className="mt-4 pt-4 border-t border-slate-200/80">
+            <div className="text-slate-500 text-[11px] uppercase tracking-wider font-bold flex items-center gap-2 mb-4">
+              <FileText className="size-4 text-sky-600" />
               Documentos Adjuntos
             </div>
             <div className="space-y-2">
@@ -165,28 +165,27 @@ export function CustomerDetailView({
                   return (
                     <div
                       key={att.id}
-                      className="flex items-center p-3 bg-slate-50 rounded-lg border border-slate-200"
+                      className="flex items-center p-3 surface-panel rounded-xl"
                     >
-                      <FileText className="w-5 h-5 text-blue-600 mr-3" />
+                      <FileText className="w-5 h-5 text-sky-600 mr-3" />
                       <div className="flex-1">
                         <p className="text-sm font-semibold text-slate-900">
                           {att.fileName || "Documento"}
                         </p>
-                        <p className="text-[10px] text-slate-500 uppercase font-bold">
+                        <p className="text-[10px] text-slate-500 uppercase font-semibold">
                           {att.mimeType || "Archivo"}
                         </p>
                       </div>
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-blue-600 font-bold text-xs uppercase"
+                        className="text-sky-600 hover:text-sky-700 hover:bg-sky-50 font-semibold text-xs uppercase"
                         onClick={() => {
                           if (url) window.open(url, "_blank");
                         }}
                       >
                         Ver
                       </Button>
-                      {/* Solo ver en detalles; eliminar se hace en edición */}
                     </div>
                   );
                 }
@@ -196,11 +195,8 @@ export function CustomerDetailView({
         )}
       </div>
 
-      <div className="flex justify-end p-6 border-t bg-slate-50/30">
-        <Button
-          onClick={onClose}
-          className="bg-slate-900 hover:bg-slate-800 px-8 text-white font-bold text-xs uppercase tracking-widest transition-all"
-        >
+      <div className="flex justify-end p-5 border-t border-slate-200/80 bg-slate-50/80">
+        <Button onClick={onClose} className="px-6">
           Cerrar Detalle
         </Button>
       </div>

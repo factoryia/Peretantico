@@ -13,9 +13,9 @@ export function PaymentPriorityCard({
   paymentMethod,
 }: PaymentPriorityCardProps) {
   const priorityStyles = {
-    normal: "bg-gray-200 text-gray-800",
-    prioritario: "bg-yellow-400 text-gray-900",
-    urgente: "bg-red-500 text-white",
+    normal: "border border-slate-200 bg-slate-100 text-slate-700",
+    prioritario: "border border-amber-200 bg-amber-50 text-amber-700 font-semibold",
+    urgente: "border border-rose-200 bg-rose-50 text-rose-700 font-semibold",
   };
 
   const priorityLabels = {

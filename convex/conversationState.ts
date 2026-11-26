@@ -638,6 +638,8 @@ export const listContacts = query({
           botMuted,
           needsHuman: c.needsHuman === true,
           escalationReason: c.escalationReason,
+          assignedUserId: c.assignedUserId ?? null,
+          assignedUserName: c.assignedUserName ?? null,
         };
       })
     );
@@ -647,7 +649,13 @@ export const listContacts = query({
         const name = (c.resolvedName ?? c.customerName ?? "").toLowerCase();
         const id = c.contactId.toLowerCase();
         const labels = (c.labels ?? []).join(" ").toLowerCase();
-        return name.includes(search) || id.includes(search) || labels.includes(search);
+        const assignee = (c.assignedUserName ?? "").toLowerCase();
+        return (
+          name.includes(search) ||
+          id.includes(search) ||
+          labels.includes(search) ||
+          assignee.includes(search)
+        );
       });
     }
 
@@ -875,5 +883,232 @@ export const updateContactInbox = mutation({
     }
 
     return { conversationId: rows[0]!._id };
+  },
+});
+
+export const listAssignableUsers = query({
+  args: {},
+  handler: async (ctx) => {
+    const currentUserId = await getAuthUserId(ctx);
+    if (!currentUserId) return [];
+
+    const profiles = await ctx.db.query("profiles").collect();
+    const users = await ctx.db.query("users").collect();
+    const userRoles = await ctx.db.query("userRoles").collect();
+    const roles = await ctx.db.query("roles").collect();
+
+    const roleById = new Map(roles.map((r) => [r._id, r.name]));
+    const rolesByUserId = new Map<string, string[]>();
+    for (const ur of userRoles) {
+      const roleName = roleById.get(ur.roleId);
+      if (!roleName) continue;
+      const list = rolesByUserId.get(ur.userId) ?? [];
+      list.push(roleName);
+      rolesByUserId.set(ur.userId, list);
+    }
+
+    const profileByUserId = new Map(
+      profiles
+        .filter((p): p is typeof p & { userId: NonNullable<typeof p.userId> } => Boolean(p.userId))
+        .map((p) => [p.userId, p])
+    );
+
+    const assignable = users
+      .map((u) => {
+        const profile = profileByUserId.get(u._id);
+        const userRoleNames = rolesByUserId.get(u._id) ?? [];
+        const name =
+          profile?.fullName?.trim() ||
+          u.name?.trim() ||
+          u.email?.trim() ||
+          "Asesor";
+        return {
+          userId: u._id,
+          name,
+          email: u.email ?? profile?.email ?? "",
+          roles: userRoleNames,
+          isCurrentUser: u._id === currentUserId,
+        };
+      })
+      .sort((a, b) => {
+        if (a.isCurrentUser && !b.isCurrentUser) return -1;
+        if (!a.isCurrentUser && b.isCurrentUser) return 1;
+        return a.name.localeCompare(b.name, "es");
+      });
+
+    return assignable;
+  },
+});
+
+export const assignConversation = mutation({
+  args: {
+    contactId: v.string(),
+    assignedUserId: v.optional(v.union(v.id("users"), v.null())),
+  },
+  handler: async (ctx, args) => {
+    await requireInboxUser(ctx);
+
+    const contactId = args.contactId.trim();
+    if (!contactId) throw new ConvexError("Conversación no válida.");
+
+    let assignedUserId = args.assignedUserId ?? undefined;
+    let assignedUserName: string | undefined = undefined;
+    const now = Date.now();
+
+    if (assignedUserId) {
+      const user = await ctx.db.get(assignedUserId);
+      if (!user) throw new ConvexError("Asesor no encontrado.");
+      const profile = await ctx.db
+        .query("profiles")
+        .withIndex("by_userId", (q) => q.eq("userId", assignedUserId!))
+        .first();
+      assignedUserName =
+        profile?.fullName?.trim() ||
+        user.name?.trim() ||
+        user.email?.trim() ||
+        "Asesor";
+    } else {
+      assignedUserId = undefined;
+    }
+
+    const rows = sortByUpdatedAt(
+      await ctx.db
+        .query("conversations")
+        .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+        .collect()
+    );
+
+    if (rows.length === 0) {
+      await ctx.db.insert("conversations", {
+        contactId,
+        channel: "whatsapp",
+        status: "open",
+        assignedUserId,
+        assignedUserName,
+        assignedAt: assignedUserId ? now : undefined,
+        lastMessageAt: now,
+        createdAt: now,
+        updatedAt: now,
+      });
+    } else {
+      for (const row of rows) {
+        await ctx.db.patch(row._id, {
+          assignedUserId,
+          assignedUserName,
+          assignedAt: assignedUserId ? now : undefined,
+          updatedAt: now,
+        });
+      }
+    }
+
+    return { ok: true, assignedUserId: assignedUserId ?? null, assignedUserName: assignedUserName ?? null };
+  },
+});
+
+export const setHumanEscalation = mutation({
+  args: {
+    contactId: v.string(),
+    escalated: v.boolean(),
+    reason: v.optional(v.string()),
+    reactivateBot: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireInboxUser(ctx);
+
+    const contactId = args.contactId.trim();
+    if (!contactId) throw new ConvexError("Conversación no válida.");
+
+    const now = Date.now();
+    const rows = sortByUpdatedAt(
+      await ctx.db
+        .query("conversations")
+        .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+        .collect()
+    );
+    const openRows = rows.filter((row) => row.status !== "closed");
+
+    if (args.escalated) {
+      const reason =
+        args.reason?.trim() || "Escalada manualmente a atención humana.";
+
+      if (openRows.length > 0) {
+        for (const row of openRows) {
+          await ctx.db.patch(row._id, {
+            needsHuman: true,
+            escalationReason: reason,
+            escalatedAt: now,
+            status: "pending",
+            updatedAt: now,
+          });
+        }
+      } else {
+        await ctx.db.insert("conversations", {
+          contactId,
+          channel: "whatsapp",
+          status: "pending",
+          needsHuman: true,
+          escalationReason: reason,
+          escalatedAt: now,
+          lastMessageAt: now,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+
+      const existingHandoff = await ctx.db
+        .query("ycloudHandoffs")
+        .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+        .first();
+      if (existingHandoff) {
+        await ctx.db.patch(existingHandoff._id, {
+          muted: true,
+          mutedUntil: undefined,
+          updatedAt: now,
+          updatedBy: userId,
+        });
+      } else {
+        await ctx.db.insert("ycloudHandoffs", {
+          contactId,
+          muted: true,
+          updatedAt: now,
+          updatedBy: userId,
+        });
+      }
+
+      return { ok: true, escalated: true };
+    }
+
+    for (const row of rows) {
+      await ctx.db.patch(row._id, {
+        needsHuman: false,
+        escalationReason: undefined,
+        status: row.status === "pending" ? "open" : row.status,
+        updatedAt: now,
+      });
+    }
+
+    if (args.reactivateBot) {
+      const existingHandoff = await ctx.db
+        .query("ycloudHandoffs")
+        .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+        .first();
+      if (existingHandoff) {
+        await ctx.db.patch(existingHandoff._id, {
+          muted: false,
+          mutedUntil: undefined,
+          updatedAt: now,
+          updatedBy: userId,
+        });
+      } else {
+        await ctx.db.insert("ycloudHandoffs", {
+          contactId,
+          muted: false,
+          updatedAt: now,
+          updatedBy: userId,
+        });
+      }
+    }
+
+    return { ok: true, escalated: false };
   },
 });

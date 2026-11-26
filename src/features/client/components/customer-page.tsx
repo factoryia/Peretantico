@@ -45,7 +45,7 @@ export default function CustomerManagementPage() {
   const [department, setDepartment] = useState("all");
   const [municipality, setMunicipality] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(20);
   const [documentTypeOptions, setDocumentTypeOptions] = useState<
     Array<{ id: string; name: string }>
   >([]);
@@ -99,9 +99,10 @@ export default function CustomerManagementPage() {
 
   const totalCount = filteredCustomers.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
 
   const customers: Customer[] = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
+    const start = (safePage - 1) * pageSize;
     return filteredCustomers.slice(start, start + pageSize).map((profile) => ({
       id: profile._id,
       fullName: profile.fullName,
@@ -115,7 +116,7 @@ export default function CustomerManagementPage() {
       photo_document: null,
       attachments: [],
     }));
-  }, [filteredCustomers, currentPage, pageSize]);
+  }, [filteredCustomers, safePage, pageSize]);
 
   const hasActiveFilters =
     Boolean(search.trim()) ||
@@ -187,90 +188,110 @@ export default function CustomerManagementPage() {
           if (!open && !isPending) setCustomerToDelete(null);
         }}
       />
-      <div className="space-y-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight">Clientes</h2>
-            <p className="text-sm text-muted-foreground">
-              {isLoadingCustomers
-                ? "Cargando..."
-                : `${totalCount} solicitante${totalCount === 1 ? "" : "s"} del servicio`}
-            </p>
+      <div className="space-y-6">
+        {/* Filter & Header Card */}
+        <section className="surface-card rounded-2xl overflow-hidden">
+          <div className="flex flex-col gap-4 border-b border-slate-200/80 bg-gradient-to-r from-sky-50/70 via-white to-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/70">
+                <Users className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <h2 className="text-base font-semibold tracking-tight text-slate-900">
+                    Directorio de Clientes
+                  </h2>
+                  {!isLoadingCustomers && (
+                    <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-sky-700">
+                      {totalCount}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {isLoadingCustomers
+                    ? "Cargando solicitantes..."
+                    : `${totalCount} solicitante${totalCount === 1 ? "" : "s"} del servicio`}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              {hasActiveFilters ? (
+                <Button variant="outline" size="sm" className="h-9" onClick={clearFilters}>
+                  <X className="h-3.5 w-3.5" />
+                  Limpiar
+                </Button>
+              ) : null}
+              <Button onClick={handleCreateClick} size="sm" className="h-9 w-full sm:w-auto px-4">
+                <Plus className="h-4 w-4" />
+                Nuevo cliente
+              </Button>
+            </div>
           </div>
-          <Button onClick={handleCreateClick} size="sm" className="h-9 w-full sm:w-auto">
-            <Plus className="h-4 w-4" />
-            Nuevo cliente
-          </Button>
-        </div>
 
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Nombre, documento, teléfono o correo"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className="h-9 pl-9"
-              aria-label="Buscar cliente"
-            />
+          <div className="p-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="relative group">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 group-focus-within:text-sky-600 transition-colors" />
+                <Input
+                  placeholder="Nombre, documento, teléfono o correo"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className="h-10 pl-9"
+                  aria-label="Buscar cliente"
+                />
+              </div>
+              <Select value={documentType} onValueChange={setDocumentType}>
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder="Tipo de documento" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los documentos</SelectItem>
+                  {documentTypeOptions.map((type) => (
+                    <SelectItem key={type.id} value={type.id}>
+                      {type.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={department}
+                onValueChange={(value) => {
+                  setDepartment(value);
+                  setMunicipality("all");
+                }}
+              >
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder="Departamento" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los departamentos</SelectItem>
+                  {departamento.map((item) => (
+                    <SelectItem key={item.id} value={item.departamento}>
+                      {item.departamento}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
+                value={municipality}
+                onValueChange={setMunicipality}
+                disabled={department === "all"}
+              >
+                <SelectTrigger className="h-10">
+                  <SelectValue placeholder="Municipio" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos los municipios</SelectItem>
+                  {municipalities.map((city) => (
+                    <SelectItem key={city} value={city}>
+                      {city}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          <Select value={documentType} onValueChange={setDocumentType}>
-            <SelectTrigger className="h-9">
-              <SelectValue placeholder="Tipo de documento" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos los documentos</SelectItem>
-              {documentTypeOptions.map((type) => (
-                <SelectItem key={type.id} value={type.id}>
-                  {type.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={department}
-            onValueChange={(value) => {
-              setDepartment(value);
-              setMunicipality("all");
-            }}
-          >
-            <SelectTrigger className="h-9">
-              <SelectValue placeholder="Departamento" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos los departamentos</SelectItem>
-              {departamento.map((item) => (
-                <SelectItem key={item.id} value={item.departamento}>
-                  {item.departamento}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={municipality}
-            onValueChange={setMunicipality}
-            disabled={department === "all"}
-          >
-            <SelectTrigger className="h-9">
-              <SelectValue placeholder="Municipio" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos los municipios</SelectItem>
-              {municipalities.map((city) => (
-                <SelectItem key={city} value={city}>
-                  {city}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {hasActiveFilters ? (
-          <Button variant="ghost" size="sm" className="h-8 px-2" onClick={clearFilters}>
-            <X className="h-3.5 w-3.5" />
-            Limpiar filtros
-          </Button>
-        ) : null}
+        </section>
 
         {isLoadingCustomers ? (
           <CustomerTableSkeleton />
@@ -282,8 +303,15 @@ export default function CustomerManagementPage() {
               onEdit={handleEditClick}
               onDelete={handleDeleteClick}
             />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <span>
+                Mostrando {(safePage - 1) * pageSize + 1}–
+                {Math.min(safePage * pageSize, totalCount)} de {totalCount}{" "}
+                cliente{totalCount === 1 ? "" : "s"}
+              </span>
+            </div>
             <Paginator
-              currentPage={currentPage}
+              currentPage={safePage}
               totalPages={totalPages}
               onPageChange={setCurrentPage}
               pageSize={pageSize}
@@ -291,12 +319,12 @@ export default function CustomerManagementPage() {
             />
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-border py-16 text-center">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-muted">
-              <Users className="h-5 w-5 text-muted-foreground" />
+          <div className="surface-card rounded-2xl border-dashed py-16 text-center">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-sky-50 ring-1 ring-sky-200/70">
+              <Users className="h-5 w-5 text-sky-600" />
             </div>
-            <h3 className="text-sm font-medium">No se encontraron clientes</h3>
-            <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">
+            <h3 className="text-sm font-semibold text-slate-900">No se encontraron clientes</h3>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">
               {hasActiveFilters
                 ? "Ningún cliente coincide con los filtros actuales."
                 : "Aún no hay clientes registrados."}

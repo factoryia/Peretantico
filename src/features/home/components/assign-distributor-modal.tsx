@@ -1,31 +1,32 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { Label } from "@/components/ui/label"
-import { Input } from "@/components/ui/input"
-import { Search, UserCheck, MapPin, Phone, Mail } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import type { AssignmentModalData } from "../types/request"
-import { fetchDistributors } from "../utils/request"
-import { FormDialogShell } from "@/components/common/form-dialog-shell"
-import { DialogFooterActions } from "@/components/common/dialog-footer-actions"
+import { useState, useMemo } from "react";
+import { useQuery } from "convex/react";
+import { api } from "@convex/_generated/api";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Search, UserCheck, MapPin, Phone, Mail } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import type { AssignmentModalData } from "../types/request";
+import { FormDialogShell } from "@/components/common/form-dialog-shell";
+import { DialogFooterActions } from "@/components/common/dialog-footer-actions";
 
 interface Distributor {
-  id: string
-  title: string
-  documentNumber: string
-  phoneNumber: string
-  email: string
-  currentAvailability: boolean
-  coverageArea: string
-  transportationType: string
+  id: string;
+  title: string;
+  documentNumber: string;
+  phoneNumber: string;
+  email: string;
+  currentAvailability: boolean;
+  coverageArea: string;
+  transportationType: string;
 }
 
 interface AssignDistributorModalProps {
-  isOpen: boolean
-  onClose: () => void
-  data: AssignmentModalData | null
-  onAssign: (distributorId: string) => Promise<void>
+  isOpen: boolean;
+  onClose: () => void;
+  data: AssignmentModalData | null;
+  onAssign: (distributorId: string) => Promise<void>;
 }
 
 export function AssignDistributorModal({
@@ -34,147 +35,64 @@ export function AssignDistributorModal({
   data,
   onAssign,
 }: AssignDistributorModalProps) {
-  const [searchTerm, setSearchTerm] = useState("")
-  const [selectedDistributor, setSelectedDistributor] = useState<string>("")
-  const [isLoading, setIsLoading] = useState(false)
-  const [distributors, setDistributors] = useState<Distributor[]>([])
-  const [filteredDistributors, setFilteredDistributors] = useState<Distributor[]>([])
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedDistributor, setSelectedDistributor] = useState<string>("");
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Cargar repartidores desde la API
-  useEffect(() => {
-    const loadDistributors = async () => {
-      try {
-        const apiData = await fetchDistributors();
-        if (Array.isArray(apiData)) {
-          const apiDistributors: Distributor[] = apiData.map((item: any) => ({
-            id: item.id,
-            title: item.title,
-            documentNumber: item.documentNumber,
-            phoneNumber: item.phoneNumber,
-            email: item.email,
-            currentAvailability: item.currentAvailability,
-            coverageArea: item.coverageArea?.name || "",
-            transportationType: item.transportationType?.name || "",
-          }));
-          setDistributors(apiDistributors);
-          setFilteredDistributors(apiDistributors);
-        } else {
-          // Fallback a datos mock si la API falla
-          const mockDistributors: Distributor[] = [
-            {
-              id: "1",
-              title: "Carlos Rodríguez López",
-              documentNumber: "87654321",
-              phoneNumber: "3009876543",
-              email: "carlos.rodriguez@example.com",
-              currentAvailability: true,
-              coverageArea: "Zona Norte",
-              transportationType: "Moto",
-            },
-            {
-              id: "2",
-              title: "Ana María González",
-              documentNumber: "12345678",
-              phoneNumber: "3001234567",
-              email: "ana.gonzalez@example.com",
-              currentAvailability: true,
-              coverageArea: "Zona Sur",
-              transportationType: "Carro",
-            },
-            {
-              id: "3",
-              title: "Luis Fernando Pérez",
-              documentNumber: "98765432",
-              phoneNumber: "3005556666",
-              email: "luis.perez@example.com",
-              currentAvailability: false,
-              coverageArea: "Zona Centro",
-              transportationType: "Moto",
-            },
-          ];
-          setDistributors(mockDistributors);
-          setFilteredDistributors(mockDistributors);
-        }
-      } catch (error) {
-        console.error("Error loading distributors:", error);
-        // Fallback a datos mock
-        const mockDistributors: Distributor[] = [
-          {
-            id: "1",
-            title: "Carlos Rodríguez López",
-            documentNumber: "87654321",
-            phoneNumber: "3009876543",
-            email: "carlos.rodriguez@example.com",
-            currentAvailability: true,
-            coverageArea: "Zona Norte",
-            transportationType: "Moto",
-          },
-          {
-            id: "2",
-            title: "Ana María González",
-            documentNumber: "12345678",
-            phoneNumber: "3001234567",
-            email: "ana.gonzalez@example.com",
-            currentAvailability: true,
-            coverageArea: "Zona Sur",
-            transportationType: "Carro",
-          },
-          {
-            id: "3",
-            title: "Luis Fernando Pérez",
-            documentNumber: "98765432",
-            phoneNumber: "3005556666",
-            email: "luis.perez@example.com",
-            currentAvailability: false,
-            coverageArea: "Zona Centro",
-            transportationType: "Moto",
-          },
-        ];
-        setDistributors(mockDistributors);
-        setFilteredDistributors(mockDistributors);
-      }
-    };
+  const rawDistributors = useQuery(api.distributors.listAll, isOpen ? {} : "skip");
 
-    loadDistributors();
-  }, []);
+  const distributors: Distributor[] = useMemo(() => {
+    if (!Array.isArray(rawDistributors)) return [];
+    return rawDistributors.map((item) => ({
+      id: item._id,
+      title: item.title,
+      documentNumber: item.documentNumber,
+      phoneNumber: item.phoneNumber,
+      email: item.email || "",
+      currentAvailability: item.currentAvailability,
+      coverageArea: item.coverageArea?.name || "Sin zona",
+      transportationType: item.transportationType?.name || "Sin transporte",
+    }));
+  }, [rawDistributors]);
 
-  useEffect(() => {
-    if (searchTerm) {
-      const filtered = distributors.filter(
-        (distributor) =>
-          distributor.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          distributor.documentNumber.includes(searchTerm) ||
-          distributor.coverageArea.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-      setFilteredDistributors(filtered)
-    } else {
-      setFilteredDistributors(distributors)
-    }
-  }, [searchTerm, distributors])
+  const filteredDistributors = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return distributors;
+    return distributors.filter(
+      (distributor) =>
+        distributor.title.toLowerCase().includes(term) ||
+        distributor.documentNumber.includes(term) ||
+        distributor.coverageArea.toLowerCase().includes(term)
+    );
+  }, [searchTerm, distributors]);
 
   const handleAssign = async () => {
-    if (!selectedDistributor) return
+    if (!selectedDistributor) return;
 
-    setIsLoading(true)
+    setIsLoading(true);
     try {
-      await onAssign(selectedDistributor)
-      onClose()
+      await onAssign(selectedDistributor);
+      onClose();
     } catch (error) {
-      console.error("Error al asignar repartidor:", error)
+      console.error("Error al asignar repartidor:", error);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const getAvailabilityBadge = (available: boolean) => {
     return available ? (
-      <Badge variant="success" className="rounded-full">Disponible</Badge>
+      <Badge variant="success" className="rounded-full">
+        Disponible
+      </Badge>
     ) : (
-      <Badge variant="destructive" className="rounded-full">No disponible</Badge>
-    )
-  }
+      <Badge variant="destructive" className="rounded-full">
+        No disponible
+      </Badge>
+    );
+  };
 
-  if (!data) return null
+  if (!data) return null;
 
   return (
     <FormDialogShell
@@ -195,89 +113,91 @@ export function AssignDistributorModal({
       }
     >
       <div className="space-y-6 px-6 py-5">
-          {/* Buscador */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <Input
-              placeholder="Buscar por nombre, documento o zona..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
-          </div>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
+          <Input
+            placeholder="Buscar por nombre, documento o zona..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-10"
+          />
+        </div>
 
-          {/* Lista de repartidores */}
-          <div className="space-y-3">
-            <Label className="text-sm font-medium">
-              Repartidores Disponibles ({filteredDistributors.length})
-            </Label>
-            
-            <div className="space-y-3 max-h-96 overflow-y-auto">
-              {filteredDistributors.map((distributor) => (
-                <div
-                  key={distributor.id}
-                  className={`cursor-pointer rounded-xl border p-4 transition-colors ${
-                    selectedDistributor === distributor.id
-                      ? "border-blue-500 bg-blue-50/60"
-                      : "border-slate-200 hover:border-slate-300"
-                  }`}
-                  onClick={() => setSelectedDistributor(distributor.id)}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h4 className="font-medium">{distributor.title}</h4>
-                        {getAvailabilityBadge(distributor.currentAvailability)}
+        <div className="space-y-3">
+          <Label className="text-sm font-medium">
+            Repartidores ({filteredDistributors.length})
+          </Label>
+
+          <div className="space-y-3 max-h-96 overflow-y-auto">
+            {filteredDistributors.map((distributor) => (
+              <div
+                key={distributor.id}
+                className={`cursor-pointer rounded-xl border p-4 transition-colors ${
+                  selectedDistributor === distributor.id
+                    ? "border-sky-500 bg-sky-50/70"
+                    : "border-slate-200 hover:border-slate-300"
+                }`}
+                onClick={() => setSelectedDistributor(distributor.id)}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <h4 className="font-medium text-slate-900">{distributor.title}</h4>
+                      {getAvailabilityBadge(distributor.currentAvailability)}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-sm text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <UserCheck className="h-4 w-4 text-slate-400" />
+                        <span>CC: {distributor.documentNumber}</span>
                       </div>
-                      
-                      <div className="grid grid-cols-2 gap-4 text-sm text-gray-600">
-                        <div className="flex items-center gap-2">
-                          <UserCheck className="h-4 w-4" />
-                          <span>CC: {distributor.documentNumber}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Phone className="h-4 w-4" />
-                          <span>{distributor.phoneNumber}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Mail className="h-4 w-4" />
-                          <span>{distributor.email}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4" />
-                          <span>{distributor.coverageArea}</span>
-                        </div>
+                      <div className="flex items-center gap-2">
+                        <Phone className="h-4 w-4 text-slate-400" />
+                        <span>{distributor.phoneNumber}</span>
                       </div>
-                      
-                      <div className="mt-2">
-                        <Badge variant="outline" className="text-xs">
-                          {distributor.transportationType}
-                        </Badge>
+                      <div className="flex items-center gap-2">
+                        <Mail className="h-4 w-4 text-slate-400" />
+                        <span className="truncate">{distributor.email || "Sin correo"}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4 text-slate-400" />
+                        <span>{distributor.coverageArea}</span>
                       </div>
                     </div>
-                    
-                    <div className="ml-4">
-                      <input
-                        type="radio"
-                        name="distributor"
-                        value={distributor.id}
-                        checked={selectedDistributor === distributor.id}
-                        onChange={() => setSelectedDistributor(distributor.id)}
-                        className="h-4 w-4 text-primary"
-                      />
+
+                    <div className="mt-2">
+                      <Badge variant="outline" className="text-xs">
+                        {distributor.transportationType}
+                      </Badge>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
 
-            {filteredDistributors.length === 0 && (
-              <div className="text-center py-8 text-muted-foreground">
-                No se encontraron repartidores que coincidan con la búsqueda
+                  <div className="ml-4">
+                    <input
+                      type="radio"
+                      name="distributor"
+                      value={distributor.id}
+                      checked={selectedDistributor === distributor.id}
+                      onChange={() => setSelectedDistributor(distributor.id)}
+                      className="h-4 w-4 text-primary"
+                    />
+                  </div>
+                </div>
               </div>
-            )}
+            ))}
           </div>
+
+          {rawDistributors === undefined ? (
+            <div className="text-center py-8 text-slate-400">
+              Cargando repartidores...
+            </div>
+          ) : filteredDistributors.length === 0 ? (
+            <div className="text-center py-8 text-slate-500">
+              No se encontraron repartidores que coincidan con la búsqueda
+            </div>
+          ) : null}
         </div>
+      </div>
     </FormDialogShell>
-  )
+  );
 }

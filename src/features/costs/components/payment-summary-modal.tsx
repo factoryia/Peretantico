@@ -144,9 +144,9 @@ export function PaymentSummaryModal({
   const sectionHeader = (icon: any, title: string) => {
     const Icon = icon;
     return (
-      <div className="flex items-center gap-2.5 pb-2 mb-4 border-b border-gray-100">
-        <Icon className="size-5 text-blue-600" />
-        <h3 className="text-[#6B7280] text-[12.8px] uppercase font-bold tracking-wide">
+      <div className="flex items-center gap-2 pb-2 mb-4 border-b border-slate-200/80">
+        <Icon className="size-4 text-sky-600" />
+        <h3 className="text-slate-500 text-[11px] uppercase font-bold tracking-wider">
           {title}
         </h3>
       </div>
@@ -155,40 +155,38 @@ export function PaymentSummaryModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto p-0 border-none bg-white">
-        <DialogHeader className="p-6 bg-white border-b border-gray-100 rounded-t-3xl">
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto p-0 border border-slate-200/80 bg-white text-slate-900">
+        <DialogHeader className="p-6 border-b border-slate-200/80 bg-gradient-to-r from-sky-50/80 via-white to-white">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+            <div className="p-2.5 rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-200/70">
               <Receipt className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-xl font-bold text-gray-900">
+              <DialogTitle className="text-lg font-bold text-slate-900">
                 Resumen de Pago
               </DialogTitle>
-              <p className="text-xs text-gray-500 font-medium">
-                Revise las solicitudes y defina los valores para el pago del
-                repartidor.
+              <p className="text-xs text-slate-500 mt-0.5">
+                Revise las solicitudes y defina los valores para el pago del repartidor.
               </p>
             </div>
           </div>
         </DialogHeader>
 
-        <div className="p-6 space-y-8">
+        <div className="p-6 space-y-6">
           {/* SECTION 1: REQUESTS LIST */}
-          <div className="space-y-4">
-            {sectionHeader(FileText, "1. Solicitudes a Pagar:")}
-            <div className="bg-slate-50/50 rounded-xl border border-slate-100 p-2 max-h-[200px] overflow-y-auto space-y-2">
+          <div className="space-y-3">
+            {sectionHeader(FileText, "1. Solicitudes a Pagar")}
+            <div className="surface-panel rounded-xl p-2 max-h-[200px] overflow-y-auto space-y-2">
               {selectedRequests.map((request) => (
                 <div
                   key={request.id}
-                  className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-100 shadow-sm"
+                  className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-200/80 shadow-2xs"
                 >
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-xs font-bold text-blue-700">
-                      {request.applicationNumber} - Tipo:{" "}
-                      {getServiceTitle(request.infoServiceType)}
+                    <span className="text-xs font-semibold text-sky-700">
+                      {request.applicationNumber} · {getServiceTitle(request.infoServiceType)}
                     </span>
-                    <span className="text-[11px] text-gray-500 font-medium">
+                    <span className="text-[11px] text-slate-500">
                       Cliente: {request.applicant?.fullName || "Sin nombre"}
                     </span>
                   </div>
@@ -201,18 +199,18 @@ export function PaymentSummaryModal({
           <Form {...form}>
             <form
               onSubmit={form.handleSubmit(handleConfirm) as any}
-              className="space-y-6"
+              className="space-y-5"
             >
               <div className="space-y-4">
-                {sectionHeader(Calculator, "2. Cálculo del Valor:")}
+                {sectionHeader(Calculator, "2. Cálculo del Valor")}
 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-3 gap-3.5">
                   <FormField
                     control={form.control}
                     name="baseValue"
                     render={({ field }) => (
                       <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <FormLabel className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
                           Valor Base ($)
                         </FormLabel>
                         <FormControl>
@@ -221,12 +219,12 @@ export function PaymentSummaryModal({
                             min={0}
                             step="0.01"
                             placeholder="0.00"
-                            className="h-10 bg-slate-50/50 border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium text-sm"
+                            className="h-10 font-medium text-sm"
                             {...field}
                           />
                         </FormControl>
-                        <p className="mt-1 text-[10px] font-medium text-slate-500">
-                          Ingrese el valor que la empresa paga al repartidor por estas solicitudes.
+                        <p className="mt-1 text-[10px] text-slate-500">
+                          Valor a pagar al repartidor.
                         </p>
                         <FormMessage className="text-[10px] font-bold" />
                       </FormItem>
@@ -238,14 +236,14 @@ export function PaymentSummaryModal({
                     name="additionalAmount"
                     render={({ field }) => (
                       <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <FormLabel className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
                           Adicionales ($)
                         </FormLabel>
                         <FormControl>
                           <Input
                             type="number"
                             placeholder="0.00"
-                            className="h-10 bg-slate-50/50 border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium text-sm text-green-600"
+                            className="h-10 font-medium text-sm text-emerald-700"
                             {...field}
                           />
                         </FormControl>
@@ -259,14 +257,14 @@ export function PaymentSummaryModal({
                     name="discountAmount"
                     render={({ field }) => (
                       <FormItem className="space-y-1.5">
-                        <FormLabel className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        <FormLabel className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
                           Descuentos ($)
                         </FormLabel>
                         <FormControl>
                           <Input
                             type="number"
                             placeholder="0.00"
-                            className="h-10 bg-slate-50/50 border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-medium text-sm text-red-600"
+                            className="h-10 font-medium text-sm text-rose-700"
                             {...field}
                           />
                         </FormControl>
@@ -276,22 +274,22 @@ export function PaymentSummaryModal({
                   />
                 </div>
 
-                <div className="flex items-center gap-4 py-2">
-                   <div className="space-y-1.5 flex-1">
-                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <div className="flex items-center gap-4 py-1">
+                  <div className="space-y-1.5 flex-1">
+                    <label className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
                       Nº Solicitudes
                     </label>
-                    <div className="h-10 px-3 bg-slate-100/50 border border-slate-200 rounded-lg flex items-center text-sm font-bold text-slate-700">
+                    <div className="h-10 px-3.5 surface-panel rounded-xl flex items-center text-sm font-bold text-slate-900 tabular-nums">
                       {numRequests}
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 bg-blue-50/30 rounded-xl border border-blue-100 flex items-center justify-between">
-                  <span className="text-sm font-bold text-slate-600 uppercase tracking-wide">
+                <div className="p-4 rounded-xl border border-sky-200 bg-sky-50 flex items-center justify-between">
+                  <span className="text-xs font-bold text-sky-800 uppercase tracking-wider">
                     Total a pagar
                   </span>
-                  <span className="text-xl font-black text-blue-700">
+                  <span className="text-xl font-bold text-slate-900 tabular-nums">
                     ${totalAmount.toLocaleString()}
                   </span>
                 </div>
@@ -301,13 +299,13 @@ export function PaymentSummaryModal({
                   name="observations"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      <FormLabel className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
                         Observaciones (Opcional)
                       </FormLabel>
                       <FormControl>
                         <Textarea
                           placeholder="Ingrese notas adicionales sobre este pago..."
-                          className="min-h-[80px] bg-slate-50/50 border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 transition-all resize-none text-sm font-medium"
+                          className="min-h-[80px] rounded-xl bg-white border-slate-200 resize-none text-sm"
                           {...field}
                         />
                       </FormControl>
@@ -317,19 +315,19 @@ export function PaymentSummaryModal({
                 />
               </div>
 
-              <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-gray-100">
+              <div className="flex flex-col sm:flex-row justify-end gap-3 pt-5 border-t border-slate-200/80">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange(false)}
-                  className="h-11 px-6 border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl font-bold text-[13px] uppercase tracking-wide transition-all"
+                  className="h-10 px-5"
                 >
                   Cancelar
                 </Button>
                 <Button
                   disabled={!isValid || isSubmitting}
                   type="submit"
-                  className="h-11 px-8 bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/20 rounded-xl font-bold text-[13px] uppercase tracking-wide transition-all flex items-center gap-2"
+                  className="h-10 px-6"
                 >
                   {isSubmitting ? (
                     <Loader className="size-4 animate-spin" />

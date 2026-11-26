@@ -464,22 +464,42 @@ export const createCustomer = mutation({
     failIfPhoneExists: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
+    const fullName = args.fullName.trim();
+    const documentNumber = args.documentNumber.trim();
     const normalizedPhone = canonicalPhoneNumber(args.phoneNumber);
+    const email = args.email?.trim() || undefined;
+
+    if (!fullName) {
+      throw new ConvexError("El nombre completo del cliente es obligatorio");
+    }
+    if (!documentNumber) {
+      throw new ConvexError("El número de documento es obligatorio");
+    }
 
     // Check if profile with same document number exists
     const existing = await ctx.db
       .query("profiles")
-      .withIndex("by_documentNumber", (q) => q.eq("documentNumber", args.documentNumber))
+      .withIndex("by_documentNumber", (q) => q.eq("documentNumber", documentNumber))
       .first();
-    
+
     if (existing) {
-      throw new ConvexError("Ya existe un cliente con este número de documento");
+      throw new ConvexError(
+        `Ya existe un cliente con el número de documento ${documentNumber} (${existing.fullName}).`
+      );
     }
 
-    const existingByPhone = await ctx.db
-      .query("profiles")
-      .withIndex("by_phoneNumber", (q) => q.eq("phoneNumber", normalizedPhone))
-      .first();
+    let existingByPhone = null;
+    for (const variant of phoneVariants(args.phoneNumber)) {
+      const match = await ctx.db
+        .query("profiles")
+        .withIndex("by_phoneNumber", (q) => q.eq("phoneNumber", variant))
+        .first();
+      if (match) {
+        existingByPhone = match;
+        break;
+      }
+    }
+
     if (existingByPhone) {
       if (args.failIfPhoneExists) {
         throw new ConvexError(
@@ -490,14 +510,14 @@ export const createCustomer = mutation({
     }
 
     const id = await ctx.db.insert("profiles", {
-      fullName: args.fullName,
+      fullName,
       documentType: args.documentType,
-      documentNumber: args.documentNumber,
+      documentNumber,
       phoneNumber: normalizedPhone,
-      email: args.email,
-      address: args.address,
-      department: args.department,
-      municipality: args.municipality,
+      email,
+      address: args.address?.trim() || undefined,
+      department: args.department?.trim() || undefined,
+      municipality: args.municipality?.trim() || undefined,
       birthDate: args.birthDate,
       gender: args.gender,
     });
@@ -521,7 +541,44 @@ export const updateCustomer = mutation({
     gender: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const { id, ...updates } = args;
+    const { id, ...rawUpdates } = args;
+    const current = await ctx.db.get(id);
+    if (!current) throw new ConvexError("Cliente no encontrado");
+
+    const updates = { ...rawUpdates };
+    if (updates.fullName !== undefined) updates.fullName = updates.fullName.trim();
+    if (updates.documentNumber !== undefined) updates.documentNumber = updates.documentNumber.trim();
+    if (updates.email !== undefined) updates.email = updates.email.trim() || undefined;
+    if (updates.address !== undefined) updates.address = updates.address.trim() || undefined;
+
+    if (updates.documentNumber && updates.documentNumber !== current.documentNumber) {
+      const duplicateDoc = await ctx.db
+        .query("profiles")
+        .withIndex("by_documentNumber", (q) => q.eq("documentNumber", updates.documentNumber!))
+        .first();
+      if (duplicateDoc && duplicateDoc._id !== id) {
+        throw new ConvexError(
+          `Ya existe otro cliente con el número de documento ${updates.documentNumber} (${duplicateDoc.fullName}).`
+        );
+      }
+    }
+
+    if (updates.phoneNumber !== undefined) {
+      const normalizedPhone = canonicalPhoneNumber(updates.phoneNumber);
+      for (const variant of phoneVariants(updates.phoneNumber)) {
+        const duplicatePhone = await ctx.db
+          .query("profiles")
+          .withIndex("by_phoneNumber", (q) => q.eq("phoneNumber", variant))
+          .first();
+        if (duplicatePhone && duplicatePhone._id !== id) {
+          throw new ConvexError(
+            `Este teléfono ya está registrado a nombre de ${duplicatePhone.fullName}.`
+          );
+        }
+      }
+      updates.phoneNumber = normalizedPhone;
+    }
+
     await ctx.db.patch(id, updates);
   },
 });

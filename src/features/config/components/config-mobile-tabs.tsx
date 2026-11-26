@@ -9,8 +9,8 @@ export function ConfigMobileTabs() {
     <>
       {/* Tabs de configuración */}
       <Tabs defaultValue="servicios" className="space-y-4">
-        <div className="border-b">
-          <TabsList className="grid w-full grid-cols-3 h-auto bg-white p-1.5">
+        <div className="border-b border-slate-200/80 pb-2">
+          <TabsList className="grid w-full grid-cols-3 h-auto surface-panel rounded-xl p-1">
             <TabsTrigger
               value="servicios"
               className="flex items-center gap-2 py-3"
