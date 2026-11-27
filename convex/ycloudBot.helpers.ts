@@ -560,3 +560,34 @@ export function isResetThreadTitle(title: string | null | undefined): boolean {
   if (!t) return false;
   return /\(reset\)$/i.test(t);
 }
+
+export function shouldResetStaleThreadOnEmptyChat(args: {
+  createdFreshThread: boolean;
+  lastOutboundContent: string;
+  hasSessionServiceId: boolean;
+  sessionData: unknown;
+  threadCreatedAt?: number | null;
+  oldestVisibleMessageAt?: number | null;
+}): boolean {
+  if (args.createdFreshThread) return false;
+  if ((args.lastOutboundContent ?? "").trim().length > 0) return false;
+
+  const flow = getSessionFlow(args.sessionData);
+  const hasStaleFlow =
+    Boolean(args.hasSessionServiceId) ||
+    Boolean(flow.stage) ||
+    typeof flow.isPrioritized === "boolean" ||
+    flow.priorityConfirmed === true;
+
+  if (hasStaleFlow) return true;
+
+  if (
+    typeof args.threadCreatedAt === "number" &&
+    typeof args.oldestVisibleMessageAt === "number" &&
+    args.oldestVisibleMessageAt - args.threadCreatedAt > 60_000
+  ) {
+    return true;
+  }
+
+  return false;
+}

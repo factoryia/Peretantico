@@ -33,6 +33,7 @@ import {
   parsePriorityAnswer,
   resolveAgentEmptyReply,
   resolveServiceFromInboundText,
+  shouldResetStaleThreadOnEmptyChat,
 } from "./ycloudBot.helpers";
 import { mergeSessionFlow } from "./whatsappBotState";
 
@@ -542,11 +543,24 @@ export const processInboundMessage = internalAction({
         });
       }
 
-      const session = await ctx.runQuery(internalAny.whatsappBotState.getSessionByContact, {
+      let session = await ctx.runQuery(internalAny.whatsappBotState.getSessionByContact, {
         contactId,
       });
 
       if (!session) return;
+
+      const resetLocalSessionState = (nextThreadId?: string) => {
+        session = {
+          ...session,
+          ...(nextThreadId !== undefined ? { threadId: nextThreadId } : {}),
+          serviceId: undefined,
+          fieldIds: undefined,
+          currentFieldIndex: undefined,
+          data: {},
+          attachments: [],
+          state: "INIT",
+        };
+      };
 
       // MEDIA DEBOUNCE: When there's an active flow and ONLY media arrives (no text),
       // queue it and wait 3 seconds for more files before processing.
@@ -618,6 +632,7 @@ export const processInboundMessage = internalAction({
           attachments: [],
           state: "INIT",
         });
+        resetLocalSessionState();
       }
 
       const conv = await ctx.runMutation(internalAny.conversationState.ensureConversationForContact, {
@@ -626,6 +641,7 @@ export const processInboundMessage = internalAction({
         threadId: session.threadId as string | undefined,
       });
 
+      let createdFreshThread = false;
       let threadId = (conv as { threadId?: string | undefined }).threadId as string | undefined;
       if (!threadId) {
         const created = await tanticoAgent.createThread(ctx, { title: `WhatsApp ${contactId}`, userId: contactId });
@@ -645,6 +661,8 @@ export const processInboundMessage = internalAction({
           state: "INIT",
         });
         threadId = created.threadId;
+        createdFreshThread = true;
+        resetLocalSessionState(created.threadId);
       }
       if (threadId && session.threadId !== threadId) {
         await ctx.runMutation(internalAny.whatsappBotState.patchSession, {
@@ -657,6 +675,7 @@ export const processInboundMessage = internalAction({
           attachments: [],
           state: "INIT",
         });
+        resetLocalSessionState(threadId);
       }
 
       if (!args.skipInboundPersist) {
@@ -742,8 +761,12 @@ export const processInboundMessage = internalAction({
         return;
       }
 
+      let activeThread: { title?: string; _creationTime?: number } | null = null;
       if (threadId) {
-        const activeThread = await ctx.runQuery(components.agent.threads.getThread, { threadId }).catch(() => null);
+        activeThread = (await ctx.runQuery(components.agent.threads.getThread, { threadId }).catch(() => null)) as {
+          title?: string;
+          _creationTime?: number;
+        } | null;
         if (isResetThreadTitle(activeThread?.title)) {
           const created = await tanticoAgent.createThread(ctx, { title: `WhatsApp ${contactId}`, userId: contactId });
           await ctx.runMutation(internalAny.conversationState.resetConversationForContact, {
@@ -762,6 +785,9 @@ export const processInboundMessage = internalAction({
             state: "INIT",
           });
           threadId = created.threadId;
+          createdFreshThread = true;
+          activeThread = null;
+          resetLocalSessionState(created.threadId);
         }
       }
 
@@ -809,7 +835,7 @@ export const processInboundMessage = internalAction({
       const recentMessages = (await ctx.runQuery(internalAny.ycloudState.listRecentMessages, {
         contactId,
         limit: 8,
-      })) as Array<{ direction?: string; content?: string }>;
+      })) as Array<{ direction?: string; content?: string; createdAt?: number }>;
       let lastOutboundContent = "";
       for (let i = recentMessages.length - 1; i >= 0; i--) {
         const m = recentMessages[i];
@@ -817,6 +843,41 @@ export const processInboundMessage = internalAction({
           lastOutboundContent = m.content;
           break;
         }
+      }
+
+      const oldestVisibleMessageAt =
+        recentMessages.length > 0 && typeof recentMessages[0]?.createdAt === "number"
+          ? recentMessages[0].createdAt
+          : null;
+      if (
+        shouldResetStaleThreadOnEmptyChat({
+          createdFreshThread,
+          lastOutboundContent,
+          hasSessionServiceId: Boolean(session.serviceId),
+          sessionData: session.data,
+          threadCreatedAt: activeThread?._creationTime ?? null,
+          oldestVisibleMessageAt,
+        })
+      ) {
+        const created = await tanticoAgent.createThread(ctx, { title: `WhatsApp ${contactId}`, userId: contactId });
+        await ctx.runMutation(internalAny.conversationState.setThreadIdForContact, {
+          contactId,
+          threadId: created.threadId,
+          customerName: args.customerName,
+        });
+        await ctx.runMutation(internalAny.whatsappBotState.patchSession, {
+          id: sessionId,
+          threadId: created.threadId,
+          serviceId: null,
+          fieldIds: null,
+          currentFieldIndex: null,
+          data: {},
+          attachments: [],
+          state: "INIT",
+        });
+        threadId = created.threadId;
+        createdFreshThread = true;
+        resetLocalSessionState(created.threadId);
       }
       const allServices = (await ctx.runQuery(internalAny.services.listAll, {})) as Array<{
         _id?: Id<"services">;

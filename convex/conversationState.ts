@@ -465,8 +465,9 @@ export const deleteConversationForContact = mutation({
 });
 
 /**
- * Vacía el historial: borra los mensajes y deja la conversación en la lista
- * para que el cliente pueda escribir de nuevo.
+ * Vacía el historial: borra los mensajes, reinicia el hilo de IA y el estado
+ * de la sesión del bot, y deja la conversación en la lista para que el cliente
+ * empiece una conversación limpia desde cero.
  */
 export const clearConversationForContact = mutation({
   args: { contactId: v.string() },
@@ -486,12 +487,57 @@ export const clearConversationForContact = mutation({
       throw new ConvexError("Conversación no encontrada.");
     }
 
+    const hadEscalation = conversations.some((conversation) => conversation.needsHuman === true);
+
     for (const conversation of conversations) {
       await ctx.db.patch(conversation._id, {
+        threadId: undefined,
         lastMessagePreview: undefined,
         lastMessageDirection: undefined,
+        needsHuman: false,
+        escalationReason: undefined,
+        escalatedAt: undefined,
+        status: "open",
         updatedAt: now,
       });
+    }
+
+    const sessions = await ctx.db
+      .query("botSessions")
+      .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+      .collect();
+    for (const session of sessions) {
+      await ctx.db.patch(session._id, {
+        threadId: undefined,
+        serviceId: undefined,
+        fieldIds: undefined,
+        currentFieldIndex: undefined,
+        data: {},
+        attachments: [],
+        pendingMediaStorageId: undefined,
+        pendingMediaStorageIds: undefined,
+        pendingMediaUrl: undefined,
+        pendingMediaId: undefined,
+        pendingMediaType: undefined,
+        pendingMediaFilename: undefined,
+        mediaDebounceUntil: undefined,
+        state: "INIT",
+        updatedAt: now,
+      });
+    }
+
+    if (hadEscalation) {
+      const handoffs = await ctx.db
+        .query("ycloudHandoffs")
+        .withIndex("by_contact", (q) => q.eq("contactId", contactId))
+        .collect();
+      for (const handoff of handoffs) {
+        await ctx.db.patch(handoff._id, {
+          muted: false,
+          mutedUntil: undefined,
+          updatedAt: now,
+        });
+      }
     }
 
     await ctx.scheduler.runAfter(0, internal.conversationState.purgeContactMessages, {
