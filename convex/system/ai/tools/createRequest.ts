@@ -60,7 +60,11 @@ export const createRequest = createTool({
       contactId: { type: "string", description: "contactId del chat (whatsapp:...)" },
       phoneNumber: { type: "string", description: "Número de teléfono del usuario" },
       applicantId: { type: "string", description: "ID del perfil (profiles) si existe" },
-      applicant: { description: "No se usa: el perfil debe crearse por separado" },
+      applicant: {
+        type: "object",
+        description: "No se usa: el perfil debe crearse por separado",
+        additionalProperties: true,
+      },
       serviceId: { type: "string", description: "ID del servicio (services)" },
       title: { type: "string" },
       data: {
@@ -69,7 +73,15 @@ export const createRequest = createTool({
           type: "object",
           properties: {
             fieldId: { type: "string" },
-            value: {},
+            value: {
+              anyOf: [
+                { type: "string" },
+                { type: "number" },
+                { type: "boolean" },
+                { type: "array", items: { type: "string" } },
+              ],
+              description: "Valor validado del campo",
+            },
           },
           required: ["fieldId", "value"],
           additionalProperties: false,
