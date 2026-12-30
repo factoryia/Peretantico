@@ -37,6 +37,8 @@ describe("deterministic request flow integration", () => {
         if (queryArgs?.id === "profile_1") {
           return Promise.resolve({ _id: "profile_1", address: "Calle 1" });
         }
+        // Historial del chat: el cliente eligió transferencia.
+        if ("limit" in queryArgs) return Promise.resolve([{ direction: "INBOUND", content: "Transferencia" }]);
         if (queryArgs?.contactId) {
           return Promise.resolve({ _id: "session_1", data: { flow: {} } });
         }
@@ -80,6 +82,8 @@ describe("deterministic request flow integration", () => {
         if (queryArgs?.id === "profile_1") {
           return Promise.resolve({ _id: "profile_1", address: "Calle 1" });
         }
+        // Historial del chat: el cliente eligió transferencia.
+        if ("limit" in queryArgs) return Promise.resolve([{ direction: "INBOUND", content: "Transferencia" }]);
         if (queryArgs?.contactId) {
           return Promise.resolve({ _id: "session_1", data: { flow: {} } });
         }
@@ -139,6 +143,8 @@ describe("deterministic request flow integration", () => {
             fields: [{ _id: "field_required", name: "Documento", type: "Text", required: true, status: true }],
           });
         }
+        // Historial del chat: el cliente eligió transferencia.
+        if ("limit" in queryArgs) return Promise.resolve([{ direction: "INBOUND", content: "Transferencia" }]);
         if (queryArgs?.contactId) {
           return Promise.resolve({ _id: "session_1", data: { flow: {} } });
         }

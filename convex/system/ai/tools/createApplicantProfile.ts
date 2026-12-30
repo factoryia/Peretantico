@@ -2,6 +2,7 @@ import { createTool } from "@convex-dev/agent";
 import { jsonSchema } from "ai";
 import { anyApi } from "convex/server";
 import type { Id } from "../../../_generated/dataModel";
+import { loadUserEvidence, userProvidedDocument } from "../userProvidedData";
 
 export const createApplicantProfile = createTool({
   description: "Crea o asocia el perfil del usuario al chat usando sus datos confirmados",
@@ -38,6 +39,16 @@ export const createApplicantProfile = createTool({
 
     if (!contactId || !phoneNumber || !fullName || !documentType || !documentNumber) {
       return { ok: false, message: "Faltan datos para crear el perfil." };
+    }
+
+    const { messages } = await loadUserEvidence(ctx, contactId);
+    if (!userProvidedDocument(documentNumber, messages)) {
+      return {
+        ok: false,
+        message:
+          "El usuario no ha escrito ese número de documento. No lo inventes: pídele su tipo y número de documento y espera su respuesta.",
+        missingDocument: true,
+      };
     }
 
     await ctx.runMutation(anyApi.whatsappBotState.ensureApplicant, {
