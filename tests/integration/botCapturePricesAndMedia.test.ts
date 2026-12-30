@@ -176,6 +176,8 @@ describe("PDF, images and multi-file capture", () => {
           });
         }
         if (q?.id === "profile_1") return Promise.resolve({ _id: "profile_1", address: "Calle 10 # 5-20" });
+        // Historial del chat: el cliente dio su EPS y eligió transferencia.
+        if ("limit" in q) return Promise.resolve([{ direction: "INBOUND", content: "Nueva EPS, pago por transferencia" }]);
         if (q?.contactId) return Promise.resolve({ _id: "sess_1", data: { flow: {} } });
         if (q?.id === "req_1") return Promise.resolve({ applicationNumber: "0001" });
         return Promise.resolve(null);

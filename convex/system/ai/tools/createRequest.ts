@@ -4,6 +4,7 @@ import { anyApi } from "convex/server";
 
 import type { Id } from "../../../_generated/dataModel";
 import { buildRequestCompletionMessage } from "../requestCompletion";
+import { loadUserEvidence, userChosePayment, userProvidedDocument, userProvidedText } from "../userProvidedData";
 import {
   getApplicableFieldIds,
   isDeterministicWorkflowEnabled,
@@ -122,6 +123,11 @@ export const createRequest = createTool({
     const contactId = (args.contactId ?? "").trim();
     const phoneNumber = (args.phoneNumber ?? "").trim();
 
+    // Si el modelo omite contactId se usa el dueño del hilo, para no saltarse la verificación.
+    const chatContactId = contactId || (ctx.userId ?? "").trim();
+    const evidence = chatContactId ? await loadUserEvidence(ctx, chatContactId) : null;
+    const messages = evidence?.messages;
+
     const applicantIdRaw = (args.applicantId ?? "").trim();
     const invalidApplicantId =
       !applicantIdRaw ||
@@ -160,7 +166,8 @@ export const createRequest = createTool({
       const argEmail = applicantArg?.email ? String(applicantArg.email).trim() : undefined;
       const argAddress = applicantArg?.address ? String(applicantArg.address).trim() : undefined;
 
-      if (phoneNumber && argFullName && argDocType && argDocNumber) {
+      const documentIsReal = !messages || userProvidedDocument(argDocNumber, messages);
+      if (phoneNumber && argFullName && argDocType && argDocNumber && documentIsReal) {
         const byDoc = await ctx.runQuery(anyApi.profiles.findByDocumentNumber, {
           documentNumber: argDocNumber,
         });
@@ -376,6 +383,27 @@ export const createRequest = createTool({
       };
     }
 
+    const invented = messages
+      ? allActiveFields
+          .filter((f) => {
+            const value = provided.get(String(f._id));
+            return (
+              String(f.type ?? "Text") === "Text" &&
+              typeof value === "string" &&
+              value.trim() !== "" &&
+              !userProvidedText(value, messages, evidence?.knownTexts)
+            );
+          })
+          .map((f) => String(f.name ?? ""))
+      : [];
+    if (invented.length) {
+      return {
+        ok: false,
+        message: `El usuario no ha dado estos datos: ${invented.join(", ")}. No los inventes: pídeselos y espera su respuesta. Si ya los dio, usa sus palabras exactas.`,
+        missingFields: invented,
+      };
+    }
+
     const storageCtx = ctx as unknown as {
       storage: { store: (blob: Blob) => Promise<Id<"_storage">>; getUrl: (id: Id<"_storage">) => Promise<string | null> };
     };
@@ -411,6 +439,14 @@ export const createRequest = createTool({
 
     const resolvedPaymentMethod =
       (argPaymentMethod || String(flowState?.paymentDraft?.method ?? "").trim().toLowerCase()) || undefined;
+    if (resolvedPaymentMethod && messages && !userChosePayment(resolvedPaymentMethod, messages)) {
+      return {
+        ok: false,
+        message:
+          "El usuario no ha elegido ese método de pago. No lo inventes: pregúntale si desea pagar en efectivo, transferencia o contraentrega y espera su respuesta.",
+        missingPaymentMethod: true,
+      };
+    }
     const isTransfer = isTransferPaymentMethod(resolvedPaymentMethod);
 
     for (const a of args.attachments || []) {

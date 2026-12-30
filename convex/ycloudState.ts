@@ -176,7 +176,7 @@ export const deleteMessagesByContactBatch = internalMutation({
 export const listRecentMessages = internalQuery({
   args: { contactId: v.string(), limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    const limit = Math.max(1, Math.min(args.limit ?? 10, 50));
+    const limit = Math.max(1, Math.min(args.limit ?? 10, 200));
     const rows = await ctx.db
       .query("ycloudMessages")
       .withIndex("by_contact_created", (q) => q.eq("contactId", args.contactId))

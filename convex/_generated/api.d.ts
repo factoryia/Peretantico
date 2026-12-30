@@ -51,6 +51,7 @@ import type * as system_ai_tools_listServices from "../system/ai/tools/listServi
 import type * as system_ai_tools_searchProfileByNumber from "../system/ai/tools/searchProfileByNumber.js";
 import type * as system_ai_tools_validateServiceField from "../system/ai/tools/validateServiceField.js";
 import type * as system_ai_unsupportedIntent from "../system/ai/unsupportedIntent.js";
+import type * as system_ai_userProvidedData from "../system/ai/userProvidedData.js";
 import type * as system_gemini from "../system/gemini.js";
 import type * as system_requestFlow from "../system/requestFlow.js";
 import type * as system_tanticoPrompt from "../system/tanticoPrompt.js";
@@ -111,6 +112,7 @@ declare const fullApi: ApiFromModules<{
   "system/ai/tools/searchProfileByNumber": typeof system_ai_tools_searchProfileByNumber;
   "system/ai/tools/validateServiceField": typeof system_ai_tools_validateServiceField;
   "system/ai/unsupportedIntent": typeof system_ai_unsupportedIntent;
+  "system/ai/userProvidedData": typeof system_ai_userProvidedData;
   "system/gemini": typeof system_gemini;
   "system/requestFlow": typeof system_requestFlow;
   "system/tanticoPrompt": typeof system_tanticoPrompt;

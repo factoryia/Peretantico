@@ -3,6 +3,7 @@ import { jsonSchema } from "ai";
 import { anyApi } from "convex/server";
 import type { Id } from "../../../_generated/dataModel";
 import { getFieldFileConstraints } from "../../requestFlow";
+import { loadUserEvidence, normalizePhone, userProvidedText } from "../userProvidedData";
 
 function normalizeForMatch(input: string): string {
   return input
@@ -221,9 +222,34 @@ async function downloadAndStoreRemoteFile(args: {
   };
 }
 
+/**
+ * El modelo a veces valida aquí el nombre y el teléfono del cliente antes de que
+ * exista un servicio elegido. Responder "campo no encontrado" hacía que el bot
+ * rechazara teléfonos válidos, así que esos datos se validan por lo que son.
+ */
+function validateWithoutService(fieldId: string, raw: string) {
+  const fieldName = normalizeForMatch(fieldId);
+  const phone = normalizePhone(raw);
+  const looksLikePhone = !fieldName && phone !== null && /^[+\d\s().-]+$/.test(raw);
+  if (looksLikePhone || /tel|phone|celular|movil/.test(fieldName)) {
+    return phone
+      ? { ok: true, normalizedValue: phone }
+      : { ok: false, message: "El teléfono debe tener 10 dígitos." };
+  }
+  if (/nombre|name/.test(fieldName) && /\p{L}{2,}/u.test(raw)) {
+    return { ok: true, normalizedValue: raw };
+  }
+  return {
+    ok: false,
+    invalidReference: true,
+    message:
+      "serviceId o fieldId no existen. El dato del usuario NO es inválido: no le pidas corregirlo. Si ya eligió servicio, usa los IDs de getServiceFields; si no, continúa con el siguiente paso.",
+  };
+}
+
 export const validateServiceField = createTool({
   description:
-    "Valida y normaliza el valor de un campo de un servicio (texto, número, fecha, sí/no, selección o archivos PDF/imágenes/documentos).",
+    "Valida y normaliza el valor de un campo de un servicio YA elegido (texto, número, fecha, sí/no, selección o archivos PDF/imágenes/documentos). Requiere los IDs que entrega getServiceFields. No la uses para el nombre o teléfono iniciales del cliente.",
   args: jsonSchema<{
     serviceId: string;
     fieldId: string;
@@ -281,11 +307,12 @@ export const validateServiceField = createTool({
       ? args.fileNames.map((n) => String(n ?? "").trim())
       : [];
 
-    if (!serviceId || !fieldId) return { ok: false, message: "Falta serviceId o fieldId." };
+    if (!serviceId || !fieldId) return validateWithoutService(fieldId, raw);
 
+    // services.get lanza un error si el ID no tiene formato de Convex (p. ej. "logistica").
     const service = (await ctx.runQuery(anyApi.services.get, {
       id: serviceId as Id<"services">,
-    })) as
+    }).catch(() => null)) as
       | {
           fields?: Array<{
             _id: Id<"serviceFields">;
@@ -298,7 +325,8 @@ export const validateServiceField = createTool({
           }>;
         }
       | null;
-    const field = (service?.fields || []).find((f) => String(f._id) === fieldId);
+    if (!service) return validateWithoutService(fieldId, raw);
+    const field = (service.fields || []).find((f) => String(f._id) === fieldId);
     if (!field) return { ok: false, message: "No encontré ese campo para el servicio." };
 
     const type = String(field.type ?? "Text");
@@ -438,6 +466,18 @@ export const validateServiceField = createTool({
         ok: false,
         message: `Para "${field.name}", elija una opción válida: ${options.join(", ")}.`,
       };
+    }
+
+    const contactId = (ctx.userId ?? "").trim();
+    if (contactId) {
+      const { messages, knownTexts } = await loadUserEvidence(ctx, contactId);
+      if (!userProvidedText(raw, messages, knownTexts)) {
+        return {
+          ok: false,
+          message: `El usuario no ha dado el dato "${field.name}". No lo inventes: pídeselo y espera su respuesta. Si ya lo dio, usa sus palabras exactas.`,
+          notProvidedByUser: true,
+        };
+      }
     }
 
     return { ok: true, normalizedValue: raw };
